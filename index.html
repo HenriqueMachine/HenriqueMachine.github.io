@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Henrique Menezes — Android & Backend Engineer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0D0D0D;
+      --surface:  #141414;
+      --border:   #1F1F1F;
+      --em:       #10B981;
+      --em-dark:  #059669;
+      --em-dim:   rgba(16,185,129,0.08);
+      --text:     #F9FAFB;
+      --muted:    #6B7280;
+      --muted2:   #9CA3AF;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      font-size: 15px;
+    }
+
+    a { color: var(--em); text-decoration: none; transition: color .2s; }
+    a:hover { color: var(--em-dark); }
+
+    /* NAV */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      background: rgba(13,13,13,.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 2rem; height: 56px;
+    }
+    .nav-logo { font-weight: 600; font-size: 15px; color: var(--text); letter-spacing: -.3px; }
+    .nav-logo span { color: var(--em); }
+    .nav-links { display: flex; gap: 2rem; }
+    .nav-links a { color: var(--muted2); font-size: 13px; font-weight: 500; letter-spacing: .3px; }
+    .nav-links a:hover, .nav-links a.active { color: var(--em); }
+
+    /* SECTIONS */
+    section { max-width: 760px; margin: 0 auto; padding: 6rem 2rem 4rem; }
+
+    /* HERO */
+    #about { padding-top: 7rem; }
+    .hero-tag {
+      display: inline-block;
+      font-size: 12px; font-weight: 500; letter-spacing: 1.5px; text-transform: uppercase;
+      color: var(--em); background: var(--em-dim);
+      padding: 4px 12px; border-radius: 4px; margin-bottom: 1.5rem;
+      border: 1px solid rgba(16,185,129,0.2);
+    }
+    h1 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 600; letter-spacing: -.8px; line-height: 1.15; }
+    .hero-sub {
+      margin-top: 1.25rem; font-size: 17px; color: var(--muted2); max-width: 520px; line-height: 1.7;
+    }
+    .hero-actions { margin-top: 2.5rem; display: flex; gap: 1rem; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex; align-items: center; gap: .5rem;
+      padding: 10px 22px; border-radius: 6px; font-size: 14px; font-weight: 500;
+      transition: all .2s; cursor: pointer; border: none;
+    }
+    .btn-primary { background: var(--em); color: #0D0D0D; }
+    .btn-primary:hover { background: var(--em-dark); color: #0D0D0D; }
+    .btn-outline {
+      background: transparent; color: var(--muted2);
+      border: 1px solid var(--border);
+    }
+    .btn-outline:hover { border-color: var(--em); color: var(--em); }
+
+    /* DIVIDER */
+    .section-label {
+      font-size: 11px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase;
+      color: var(--em); margin-bottom: 2rem;
+    }
+
+    /* SKILLS */
+    .skill-groups { display: flex; flex-direction: column; gap: 1.75rem; }
+    .skill-group h3 { font-size: 13px; font-weight: 500; color: var(--muted); margin-bottom: .75rem; }
+    .pills { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .pill {
+      font-size: 13px; font-weight: 400; color: var(--muted2);
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 5px 14px; border-radius: 4px;
+      transition: all .2s;
+    }
+    .pill:hover { border-color: var(--em); color: var(--em); }
+
+    /* PROJECTS */
+    .project-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    @media (max-width: 600px) { .project-grid { grid-template-columns: 1fr; } }
+    .project-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px; padding: 1.5rem;
+      transition: border-color .2s, transform .2s;
+      display: flex; flex-direction: column; gap: .75rem;
+    }
+    .project-card:hover { border-color: var(--em); transform: translateY(-2px); }
+    .project-card h3 { font-size: 15px; font-weight: 600; color: var(--text); }
+    .project-card p { font-size: 13px; color: var(--muted2); line-height: 1.6; flex: 1; }
+    .project-tags { display: flex; flex-wrap: wrap; gap: .4rem; }
+    .tag {
+      font-size: 11px; font-weight: 500; letter-spacing: .3px;
+      color: var(--em); background: var(--em-dim);
+      padding: 3px 8px; border-radius: 3px;
+    }
+    .project-link {
+      font-size: 12px; color: var(--muted); font-weight: 500;
+      display: inline-flex; align-items: center; gap: .3rem; margin-top: .25rem;
+    }
+    .project-link:hover { color: var(--em); }
+
+    /* OPEN SOURCE */
+    .oss-card {
+      background: var(--surface); border: 1px solid var(--em);
+      border-radius: 8px; padding: 2rem;
+      display: grid; grid-template-columns: 1fr auto; gap: 1.5rem; align-items: center;
+    }
+    @media (max-width: 500px) { .oss-card { grid-template-columns: 1fr; } }
+    .oss-card h3 { font-size: 20px; font-weight: 600; margin-bottom: .5rem; }
+    .oss-card p { font-size: 14px; color: var(--muted2); line-height: 1.7; }
+    .oss-stat {
+      text-align: center; padding: 1.5rem 2rem;
+      background: var(--em-dim); border-radius: 6px;
+    }
+    .oss-stat .number { font-size: 2.5rem; font-weight: 600; color: var(--em); line-height: 1; }
+    .oss-stat .label { font-size: 12px; color: var(--muted2); margin-top: .4rem; }
+    .oss-badges { margin-top: 1rem; display: flex; gap: .5rem; flex-wrap: wrap; }
+
+    /* CONTACT */
+    .contact-block { text-align: center; padding: 3rem 0 4rem; }
+    .contact-block h2 { font-size: 1.75rem; font-weight: 600; margin-bottom: .75rem; }
+    .contact-block p { color: var(--muted2); margin-bottom: 2rem; }
+    .contact-links { display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap; }
+
+    /* FOOTER */
+    footer {
+      border-top: 1px solid var(--border);
+      text-align: center; padding: 1.5rem 2rem;
+      font-size: 12px; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">HM<span>.</span></div>
+  <div class="nav-links">
+    <a href="#about">About</a>
+    <a href="#skills">Skills</a>
+    <a href="#projects">Projects</a>
+    <a href="#oss">Open Source</a>
+    <a href="#contact">Contact</a>
+  </div>
+</nav>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="hero-tag">Available for new opportunities</div>
+  <h1>Henrique Menezes</h1>
+  <p class="hero-sub">
+    Android &amp; Backend Engineer based in São Paulo.<br>
+    I build clean, fast mobile experiences — from architecture to delivery.
+  </p>
+  <div class="hero-actions">
+    <a href="https://github.com/HenriqueMachine" target="_blank" class="btn btn-primary">
+      View GitHub
+    </a>
+    <a href="#projects" class="btn btn-outline">
+      See my work
+    </a>
+  </div>
+</section>
+
+<!-- SKILLS -->
+<section id="skills">
+  <div class="section-label">Skills</div>
+  <div class="skill-groups">
+    <div class="skill-group">
+      <h3>Mobile</h3>
+      <div class="pills">
+        <span class="pill">Kotlin</span>
+        <span class="pill">Android</span>
+        <span class="pill">Jetpack Compose</span>
+        <span class="pill">Flutter</span>
+        <span class="pill">Dart</span>
+        <span class="pill">MVI / MVVM</span>
+        <span class="pill">Hilt</span>
+        <span class="pill">Coroutines</span>
+      </div>
+    </div>
+    <div class="skill-group">
+      <h3>Backend</h3>
+      <div class="pills">
+        <span class="pill">Spring Boot</span>
+        <span class="pill">Ktor</span>
+        <span class="pill">REST APIs</span>
+        <span class="pill">PostgreSQL</span>
+        <span class="pill">Docker</span>
+      </div>
+    </div>
+    <div class="skill-group">
+      <h3>Tooling</h3>
+      <div class="pills">
+        <span class="pill">Go</span>
+        <span class="pill">Git</span>
+        <span class="pill">CI/CD</span>
+        <span class="pill">GitHub Actions</span>
+        <span class="pill">Gradle</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PROJECTS -->
+<section id="projects">
+  <div class="section-label">Projects</div>
+  <div class="project-grid">
+
+    <div class="project-card">
+      <h3>Lightning Network Monitor</h3>
+      <p>Jetpack Compose app tracking the top 100 most connected nodes in the Lightning Network in real time.</p>
+      <div class="project-tags">
+        <span class="tag">Kotlin</span>
+        <span class="tag">Compose</span>
+        <span class="tag">MVI</span>
+        <span class="tag">Hilt</span>
+      </div>
+      <a href="https://github.com/HenriqueMachine/lightning-network-monitor" target="_blank" class="project-link">
+        github.com →
+      </a>
+    </div>
+
+    <div class="project-card">
+      <h3>NasaSatellite</h3>
+      <p>Flutter app for exploring NASA's Astronomy Picture of the Day with clean Cubit-based architecture.</p>
+      <div class="project-tags">
+        <span class="tag">Flutter</span>
+        <span class="tag">Dart</span>
+        <span class="tag">Cubit</span>
+        <span class="tag">NASA API</span>
+      </div>
+      <a href="https://github.com/HenriqueMachine/NasaSatellite" target="_blank" class="project-link">
+        github.com →
+      </a>
+    </div>
+
+    <div class="project-card">
+      <h3>Comics App</h3>
+      <p>Android application built with a strict MVI pattern, showcasing unidirectional data flow with Kotlin.</p>
+      <div class="project-tags">
+        <span class="tag">Kotlin</span>
+        <span class="tag">MVI</span>
+        <span class="tag">Coroutines</span>
+      </div>
+      <a href="https://github.com/HenriqueMachine/comics" target="_blank" class="project-link">
+        github.com →
+      </a>
+    </div>
+
+    <div class="project-card">
+      <h3>TransactionProcessor</h3>
+      <p>RESTful transaction processor backend demonstrating clean API design with Kotlin and Spring Boot.</p>
+      <div class="project-tags">
+        <span class="tag">Kotlin</span>
+        <span class="tag">Spring Boot</span>
+        <span class="tag">REST</span>
+      </div>
+      <a href="https://github.com/HenriqueMachine/TransactionProcessorKotlin" target="_blank" class="project-link">
+        github.com →
+      </a>
+    </div>
+
+    <div class="project-card">
+      <h3>OdinEngine</h3>
+      <p>Personal DevX CLI toolkit — a Go-based tool for automating personal engineering workflows.</p>
+      <div class="project-tags">
+        <span class="tag">Go</span>
+        <span class="tag">CLI</span>
+        <span class="tag">DevX</span>
+      </div>
+      <a href="https://github.com/HenriqueMachine/OdinEngine" target="_blank" class="project-link">
+        github.com →
+      </a>
+    </div>
+
+    <div class="project-card">
+      <h3>PokémonMVVM</h3>
+      <p>Android app consuming the PokéAPI with MVVM architecture, Retrofit, LiveData and clean separation of concerns.</p>
+      <div class="project-tags">
+        <span class="tag">Kotlin</span>
+        <span class="tag">MVVM</span>
+        <span class="tag">Retrofit</span>
+      </div>
+      <a href="https://github.com/HenriqueMachine/PokemonAppMVVM" target="_blank" class="project-link">
+        github.com →
+      </a>
+    </div>
+
+  </div>
+</section>
+
+<!-- OPEN SOURCE -->
+<section id="oss">
+  <div class="section-label">Open Source</div>
+  <div class="oss-card">
+    <div>
+      <h3>EasyFingerPrint</h3>
+      <p>
+        Lightweight Android library for seamless Fingerprint authentication following Material Design guidelines.
+        Published on JitPack and featured on Android Arsenal.
+      </p>
+      <div class="oss-badges">
+        <img src="https://jitpack.io/v/HenriqueMachine/EasyFingerPrint.svg" alt="JitPack" />
+        <img src="https://img.shields.io/badge/Android%20Arsenal-EasyFingerPrint-green.svg?style=flat" alt="Android Arsenal" />
+        <img src="https://img.shields.io/badge/API-19%2B-brightgreen.svg?style=flat" alt="API 19+" />
+      </div>
+      <div style="margin-top:1.25rem">
+        <a href="https://github.com/HenriqueMachine/EasyFingerPrint" target="_blank" class="btn btn-outline" style="font-size:13px">
+          View on GitHub →
+        </a>
+      </div>
+    </div>
+    <div class="oss-stat">
+      <div class="number">35</div>
+      <div class="label">GitHub Stars</div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="contact-block">
+    <h2>Get in touch</h2>
+    <p>Open to remote and international opportunities.</p>
+    <div class="contact-links">
+      <a href="https://github.com/HenriqueMachine" target="_blank" class="btn btn-primary">GitHub</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  Built by Henrique Menezes &mdash; São Paulo, BR
+</footer>
+
+<script>
+  const links = document.querySelectorAll('.nav-links a');
+  const sections = document.querySelectorAll('section[id]');
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        links.forEach(l => l.classList.remove('active'));
+        const a = document.querySelector('.nav-links a[href="#' + e.target.id + '"]');
+        if (a) a.classList.add('active');
+      }
+    });
+  }, { threshold: 0.4 });
+  sections.forEach(s => obs.observe(s));
+</script>
+
+</body>
+</html>
