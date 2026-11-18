@@ -254,6 +254,17 @@ code { font: 13px var(--font-mono); background: #0d1017; border: 1px solid var(-
 .numbers span { font: 11.5px var(--font-mono); color: var(--muted); }
 .heat-wrap { overflow-x: auto; }
 .heat { display: block; width: 100%; min-width: 720px; height: auto; }
+.gh-head { font-size: 15px; color: var(--muted); } .gh-head b { font: 800 22px var(--font-display); color: var(--text); margin-right: 6px; }
+.gh-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 18px; border-top: 1px solid var(--line-hi); padding-top: 14px; }
+.gh-grid svg { width: 100%; max-width: 300px; height: auto; display: block; }
+.repos { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 12px; font: 13px var(--font-mono); color: var(--muted); }
+.repos li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; }
+.repos li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.repos li b { color: var(--text); font-weight: 600; }
+.repos li i { grid-column: 1 / -1; height: 3px; background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+.repos li:first-child i { background: var(--magenta); box-shadow: 0 0 8px var(--magenta); }
+.repos li.more { display: block; color: var(--faint); font-size: 12px; }
+@media (max-width: 700px) { .gh-grid { grid-template-columns: minmax(0, 1fr); } }
 
 /* VI · Fjord (harness + influences) */
 #fjord { padding-top: 22vh; padding-bottom: 30vh; display: grid; gap: 22px; }
@@ -428,8 +439,13 @@ code { font: 13px var(--font-mono); background: #0d1017; border: 1px solid var(-
         <div><b>20</b><span>dias na maior sequência</span></div>
         <div><b>725</b><span>commits no dia mais cheio</span></div>
       </div>
-      <div class="heat-wrap"><svg class="heat" id="heat" viewBox="0 0 900 140" role="img" aria-label="Commits por dia, de 17/11/2025 a 17/11/2026"></svg></div>
-      <p class="caption">Fonte: histórico git dos quatro repositórios (backend, app, ops e vault). Os agentes fazem commit na minha conta, então este é o trabalho do time.</p>
+      <div class="gh-head"><b id="gh-total">12.171</b> contribuições no GitHub nos últimos 12 meses</div>
+      <div class="heat-wrap"><svg class="heat" id="heat" viewBox="0 0 900 140" role="img" aria-label="Contribuições por dia nos últimos 12 meses"></svg></div>
+      <div class="gh-grid">
+        <div><span class="where">visão geral</span><svg id="radar" viewBox="0 0 260 190" role="img" aria-label="Commits, pull requests, issues e code review"></svg></div>
+        <div><span class="where">contribuiu em</span><ul class="repos" id="repos"></ul></div>
+      </div>
+      <p class="caption">Fontes: os números de cima vêm do histórico git dos quatro repositórios do FoodBot; o calendário, a visão geral e os repositórios vêm do GitHub, atualizados todo dia. Os agentes fazem commit na minha conta, então este é o trabalho do time.</p>
     </div>
   </section>
 
@@ -537,21 +553,41 @@ code { font: 13px var(--font-mono); background: #0d1017; border: 1px solid var(-
   // ---------- heatmap ----------
   const START = "2025-11-17";
   const DAYS = "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,31,0,2,1,3,0,0,3,0,1,8,6,1,0,0,0,0,0,0,0,48,36,7,15,0,0,0,7,0,0,0,3,5,0,0,0,0,0,0,13,0,0,0,0,0,0,0,0,0,6,18,0,2,4,1,0,5,2,0,0,0,1,0,0,2,2,2,2,1,0,0,2,0,0,0,1,0,0,2,0,5,0,1,37,58,2,7,0,0,1,4,0,2,103,110,31,21,0,1,3,0,0,0,1,0,0,2,0,0,0,7,0,10,16,14,22,129,54,8,42,107,48,38,32,14,75,91,45,94,130,9,6,0,6,2,1,0,82,1,0,0,0,0,0,70,90,27,3,48,95,98,188,78,48,115,85,96,45,30,0,56,0,2,0,1,6,7,4,22,1,3,1,2,0,0,10,1,1,14,23,0,0,0,1,7,53,5,35,59,46,13,1,32,28,16,22,23,35,5,65,31,0,105,53,75,14,93,86,0,82,93,84,88,169,168,72,725,91,104,127,18,0,58,155,223,157,143,0,0,27,78,198,33,50,42,98,99,238,269,631,467".split(",").map(Number);
-  (function heat() {
+  // ---------- GitHub contributions: calendar, radar, top repositories (daily JSON from the profile repo, snapshot as fallback) ----------
+  const GH_SNAP = {"generatedAt":"2026-11-18T01:44:48.618Z","login":"HenriqueMachine","total":12171,"kinds":{"commits":9122,"pullRequests":2023,"issues":986,"reviews":0},"pct":{"commits":75,"pullRequests":17,"issues":8,"reviews":0},"repos":[{"name":"HenriqueMachine/foodbot-service","commits":3987},{"name":"HenriqueMachine/foodbot-app","commits":2039},{"name":"HenriqueMachine/brain-kitchen","commits":867},{"name":"HenriqueMachine/CourtHub","commits":652},{"name":"HenriqueMachine/foodbot-ops","commits":565}],"repoCount":35,"bestStreak":20,"currentStreak":12,"busiestDay":["2026-11-16",606],"days":[["2025-11-16",0],["2025-11-17",0],["2025-11-18",0],["2025-11-19",0],["2025-11-20",0],["2025-11-21",0],["2025-11-22",0],["2025-11-23",0],["2025-11-24",0],["2025-11-25",0],["2025-11-26",0],["2025-11-27",0],["2025-11-28",0],["2025-11-29",0],["2025-11-30",0],["2025-12-01",0],["2025-12-02",0],["2025-12-03",0],["2025-12-04",0],["2025-12-05",0],["2025-12-06",0],["2025-12-07",0],["2025-12-08",0],["2025-12-09",0],["2025-12-10",0],["2025-12-11",0],["2025-12-12",0],["2025-12-13",0],["2025-12-14",0],["2025-12-15",0],["2025-12-16",0],["2025-12-17",0],["2025-12-18",0],["2025-12-19",0],["2025-12-20",0],["2025-12-21",0],["2025-12-22",0],["2025-12-23",0],["2025-12-24",0],["2025-12-25",0],["2025-12-26",0],["2025-12-27",0],["2025-12-28",0],["2025-12-29",0],["2025-12-30",0],["2025-12-31",0],["2026-01-01",0],["2026-01-02",0],["2026-01-03",0],["2026-01-04",0],["2026-01-05",0],["2026-01-06",0],["2026-01-07",0],["2026-01-08",0],["2026-01-09",0],["2026-01-10",0],["2026-01-11",0],["2026-01-12",0],["2026-01-13",0],["2026-01-14",0],["2026-01-15",0],["2026-01-16",0],["2026-01-17",0],["2026-01-18",0],["2026-01-19",0],["2026-01-20",0],["2026-01-21",0],["2026-01-22",0],["2026-01-23",4],["2026-01-24",0],["2026-01-25",1],["2026-01-26",8],["2026-01-27",19],["2026-01-28",0],["2026-01-29",0],["2026-01-30",10],["2026-01-31",0],["2026-02-01",0],["2026-02-02",22],["2026-02-03",31],["2026-02-04",2],["2026-02-05",0],["2026-02-06",0],["2026-02-07",0],["2026-02-08",0],["2026-02-09",0],["2026-02-10",0],["2026-02-11",0],["2026-02-12",0],["2026-02-13",0],["2026-02-14",0],["2026-02-15",0],["2026-02-16",0],["2026-02-17",0],["2026-02-18",0],["2026-02-19",0],["2026-02-20",0],["2026-02-21",0],["2026-02-22",0],["2026-02-23",0],["2026-02-24",0],["2026-02-25",0],["2026-02-26",0],["2026-02-27",0],["2026-02-28",0],["2026-03-01",0],["2026-03-02",0],["2026-03-03",11],["2026-03-04",0],["2026-03-05",0],["2026-03-06",0],["2026-03-07",0],["2026-03-08",0],["2026-03-09",0],["2026-03-10",25],["2026-03-11",7],["2026-03-12",16],["2026-03-13",7],["2026-03-14",0],["2026-03-15",19],["2026-03-16",0],["2026-03-17",0],["2026-03-18",22],["2026-03-19",5],["2026-03-20",0],["2026-03-21",16],["2026-03-22",42],["2026-03-23",0],["2026-03-24",4],["2026-03-25",2],["2026-03-26",4],["2026-03-27",5],["2026-03-28",0],["2026-03-29",12],["2026-03-30",0],["2026-03-31",6],["2026-04-01",8],["2026-04-02",6],["2026-04-03",21],["2026-04-04",26],["2026-04-05",1],["2026-04-06",0],["2026-04-07",0],["2026-04-08",0],["2026-04-09",0],["2026-04-10",0],["2026-04-11",50],["2026-04-12",39],["2026-04-13",8],["2026-04-14",9],["2026-04-15",0],["2026-04-16",0],["2026-04-17",0],["2026-04-18",5],["2026-04-19",0],["2026-04-20",0],["2026-04-21",0],["2026-04-22",2],["2026-04-23",5],["2026-04-24",0],["2026-04-25",0],["2026-04-26",0],["2026-04-27",0],["2026-04-28",0],["2026-04-29",0],["2026-04-30",13],["2026-05-01",0],["2026-05-02",0],["2026-05-03",0],["2026-05-04",0],["2026-05-05",0],["2026-05-06",0],["2026-05-07",0],["2026-05-08",0],["2026-05-09",0],["2026-05-10",3],["2026-05-11",6],["2026-05-12",0],["2026-05-13",0],["2026-05-14",2],["2026-05-15",2],["2026-05-16",0],["2026-05-17",4],["2026-05-18",6],["2026-05-19",0],["2026-05-20",0],["2026-05-21",0],["2026-05-22",0],["2026-05-23",0],["2026-05-24",0],["2026-05-25",0],["2026-05-26",2],["2026-05-27",2],["2026-05-28",2],["2026-05-29",0],["2026-05-30",0],["2026-05-31",0],["2026-06-01",0],["2026-06-02",0],["2026-06-03",0],["2026-06-04",0],["2026-06-05",0],["2026-06-06",0],["2026-06-07",0],["2026-06-08",0],["2026-06-09",0],["2026-06-10",3],["2026-06-11",0],["2026-06-12",0],["2026-06-13",29],["2026-06-14",36],["2026-06-15",0],["2026-06-16",4],["2026-06-17",0],["2026-06-18",0],["2026-06-19",0],["2026-06-20",2],["2026-06-21",0],["2026-06-22",0],["2026-06-23",53],["2026-06-24",76],["2026-06-25",16],["2026-06-26",18],["2026-06-27",0],["2026-06-28",0],["2026-06-29",2],["2026-06-30",0],["2026-07-01",8],["2026-07-02",0],["2026-07-03",0],["2026-07-04",0],["2026-07-05",0],["2026-07-06",0],["2026-07-07",0],["2026-07-08",0],["2026-07-09",0],["2026-07-10",4],["2026-07-11",0],["2026-07-12",6],["2026-07-13",36],["2026-07-14",11],["2026-07-15",73],["2026-07-16",138],["2026-07-17",149],["2026-07-18",14],["2026-07-19",53],["2026-07-20",124],["2026-07-21",38],["2026-07-22",31],["2026-07-23",39],["2026-07-24",27],["2026-07-25",117],["2026-07-26",81],["2026-07-27",39],["2026-07-28",78],["2026-07-29",107],["2026-07-30",8],["2026-07-31",3],["2026-08-01",0],["2026-08-02",32],["2026-08-03",7],["2026-08-04",1],["2026-08-05",0],["2026-08-06",80],["2026-08-07",7],["2026-08-08",0],["2026-08-09",0],["2026-08-10",0],["2026-08-11",0],["2026-08-12",1],["2026-08-13",78],["2026-08-14",71],["2026-08-15",17],["2026-08-16",2],["2026-08-17",36],["2026-08-18",59],["2026-08-19",67],["2026-08-20",140],["2026-08-21",50],["2026-08-22",35],["2026-08-23",86],["2026-08-24",58],["2026-08-25",53],["2026-08-26",43],["2026-08-27",30],["2026-08-28",0],["2026-08-29",59],["2026-08-30",0],["2026-08-31",3],["2026-09-01",0],["2026-09-02",2],["2026-09-03",15],["2026-09-04",5],["2026-09-05",4],["2026-09-06",27],["2026-09-07",11],["2026-09-08",5],["2026-09-09",2],["2026-09-10",1],["2026-09-11",0],["2026-09-12",0],["2026-09-13",19],["2026-09-14",6],["2026-09-15",1],["2026-09-16",24],["2026-09-17",25],["2026-09-18",0],["2026-09-19",0],["2026-09-20",0],["2026-09-21",6],["2026-09-22",8],["2026-09-23",149],["2026-09-24",37],["2026-09-25",40],["2026-09-26",172],["2026-09-27",97],["2026-09-28",129],["2026-09-29",2],["2026-09-30",105],["2026-10-01",55],["2026-10-02",26],["2026-10-03",78],["2026-10-04",47],["2026-10-05",69],["2026-10-06",13],["2026-10-07",122],["2026-10-08",59],["2026-10-09",0],["2026-10-10",191],["2026-10-11",84],["2026-10-12",160],["2026-10-13",32],["2026-10-14",162],["2026-10-15",178],["2026-10-16",3],["2026-10-17",211],["2026-10-18",271],["2026-10-19",164],["2026-10-20",240],["2026-10-21",336],["2026-10-22",316],["2026-10-23",113],["2026-10-24",256],["2026-10-25",166],["2026-10-26",183],["2026-10-27",228],["2026-10-28",29],["2026-10-29",0],["2026-10-30",105],["2026-10-31",340],["2026-11-01",451],["2026-11-02",316],["2026-11-03",248],["2026-11-04",0],["2026-11-05",0],["2026-11-06",65],["2026-11-07",188],["2026-11-08",429],["2026-11-09",60],["2026-11-10",110],["2026-11-11",91],["2026-11-12",220],["2026-11-13",203],["2026-11-14",300],["2026-11-15",348],["2026-11-16",606],["2026-11-17",447]]};
+  function drawGitHub(data) {
     const NS = "http://www.w3.org/2000/svg", svg = document.getElementById("heat");
     const mk = (t, a, tx) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (tx != null) e.textContent = tx; return e; };
-    const s0 = new Date(START + "T12:00:00Z"), off = s0.getUTCDay(), cell = 13, gap = 3, left = 30, top = 20;
-    const shades = ["#0d1017", "#063d44", "#04707a", "#04a8b5", CYA];
-    const lv = (c) => c === 0 ? 0 : c < 10 ? 1 : c < 50 ? 2 : c < 150 ? 3 : 4;
+    svg.textContent = "";
+    const days = data.days, s0 = new Date(days[0][0] + "T12:00:00Z"), off = s0.getUTCDay(), cell = 13, gap = 3, left = 30, top = 20;
+    const max = Math.max(1, ...days.map((d) => d[1])), shades = ["#0d1017", "#063d44", "#04707a", "#04a8b5", CYA];
+    const lv = (n) => { if (!n) return 0; const r = n / max; return r < .08 ? 1 : r < .2 ? 2 : r < .45 ? 3 : 4; };
     const mon = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"]; let lastM = -1;
     ["seg", "qua", "sex"].forEach((d, i) => svg.appendChild(mk("text", { x: 0, y: top + (1 + i * 2) * (cell + gap) + 10, fill: "#6b7385", "font-size": 10, "font-family": "ui-monospace, Menlo, monospace" }, d)));
-    DAYS.forEach((c, i) => {
-      const k = i + off, col = Math.floor(k / 7), row = k % 7, x = left + col * (cell + gap), y = top + row * (cell + gap), date = new Date(s0.getTime() + i * 864e5);
+    days.forEach(([d, n], i) => {
+      const k = i + off, col = Math.floor(k / 7), row = k % 7, x = left + col * (cell + gap), y = top + row * (cell + gap), date = new Date(d + "T12:00:00Z");
       if (date.getUTCDate() <= 7 && row === 0 && date.getUTCMonth() !== lastM) { lastM = date.getUTCMonth(); svg.appendChild(mk("text", { x, y: 11, fill: "#6b7385", "font-size": 10, "font-family": "ui-monospace, Menlo, monospace" }, mon[lastM])); }
-      const r = mk("rect", { x, y, width: cell, height: cell, fill: c >= 400 ? MAG : shades[lv(c)] });
-      r.appendChild(mk("title", {}, `${date.toISOString().slice(0, 10).split("-").reverse().join("/")} · ${c} commits`)); svg.appendChild(r);
+      const r = mk("rect", { x, y, width: cell, height: cell, fill: n >= max * .6 ? MAG : shades[lv(n)] });
+      r.appendChild(mk("title", {}, d.split("-").reverse().join("/") + " · " + n + " contribuições")); svg.appendChild(r);
     });
-  })();
+    document.getElementById("gh-total").textContent = data.total.toLocaleString("pt-BR");
+    const p = data.pct, rx = 130, ry = 96, R = 56, rad = document.getElementById("radar");
+    const pts = [[rx - p.commits / 100 * R, ry], [rx, ry - p.reviews / 100 * R], [rx + p.issues / 100 * R, ry], [rx, ry + p.pullRequests / 100 * R]];
+    const T = (x, y, a, txt, bold) => `<text x="${x}" y="${y}" text-anchor="${a}"${bold ? ' fill="#f5f5f5" font-weight="700"' : ""}>${txt}</text>`;
+    rad.innerHTML = `<line x1="${rx - R}" y1="${ry}" x2="${rx + R}" y2="${ry}" stroke="#2c3547"/><line x1="${rx}" y1="${ry - R}" x2="${rx}" y2="${ry + R}" stroke="#2c3547"/>`
+      + `<polygon points="${pts.map((q) => q.join(",")).join(" ")}" fill="${CYA}" fill-opacity=".2" stroke="${CYA}" stroke-width="1.6"/>`
+      + pts.map(([x, y]) => `<rect x="${x - 3}" y="${y - 3}" width="6" height="6" fill="${MAG}" transform="rotate(45 ${x} ${y})"/>`).join("")
+      + `<g font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="#a7aebe">`
+      + T(rx - R - 8, ry - 3, "end", p.commits + "%", 1) + T(rx - R - 8, ry + 11, "end", "commits")
+      + T(rx, ry - R - 16, "middle", p.reviews + "%", 1) + T(rx, ry - R - 5, "middle", "code review")
+      + T(rx + R + 8, ry - 3, "start", p.issues + "%", 1) + T(rx + R + 8, ry + 11, "start", "issues")
+      + T(rx, ry + R + 14, "middle", p.pullRequests + "%", 1) + T(rx, ry + R + 26, "middle", "pull requests") + `</g>`;
+    const top3 = data.repos.slice(0, 3), rmax = Math.max(1, ...top3.map((r) => r.commits));
+    document.getElementById("repos").innerHTML = top3.map((r) => `<li><span>${r.name.split("/").pop()}</span><b>${r.commits.toLocaleString("pt-BR")}</b><i style="width:${Math.round(r.commits / rmax * 100)}%"></i></li>`).join("")
+      + `<li class="more">e mais ${Math.max(0, data.repoCount - top3.length)} repositórios</li>`;
+  }
+  drawGitHub(GH_SNAP);
+  try { fetch("https://raw.githubusercontent.com/HenriqueMachine/HenriqueMachine/main/contrib.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && d.days) drawGitHub(d); }).catch(() => {}); } catch (_) {}
 
   // ---------- scroll → journey parameter ----------
   const acts = ["summit", "slope", "pass", "bridge", "valley", "fjord", "port"].map((id) => document.getElementById(id));
