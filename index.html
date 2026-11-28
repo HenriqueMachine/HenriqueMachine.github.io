@@ -3,102 +3,166 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Uma carta sobre construir com agentes · Henrique Menezes</title>
-<meta name="description" content="O humano é dono da direção, do produto e da qualidade. O agente implementa. Uma carta de Henrique Menezes sobre entregar software em produção com um time de agentes de IA.">
-<meta name="theme-color" content="#0b0b0d">
-<meta property="og:title" content="Uma carta sobre construir com agentes">
+<title>Case · O humano no começo e no fim · Henrique Menezes</title>
+<meta name="description" content="Um case em capítulos: como eu entrego software em produção com um time de agentes de IA. O humano é dono da direção, do produto e da qualidade. O agente implementa.">
+<meta name="theme-color" content="#08090b">
+<meta property="og:title" content="Case · O humano no começo e no fim">
 <meta property="og:description" content="O humano é dono da direção, do produto e da qualidade. O agente implementa.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
 :root {
-  --bg: #0b0b0d;
+  --bg: #08090b;
   --text: #e9e6df;
   --muted: #9a978f;
-  --faint: #5d5b56;
-  --line: #24242a;
-  --accent: #e0457b;
-  --serif: "Newsreader", "Iowan Old Style", Georgia, "Times New Roman", serif;
+  --faint: #55534e;
+  --line: #1d2023;
+  --emerald: #1fbf8f;
+  --emerald-dim: #1fbf8f33;
+  --amber: #e8743b;
+  --serif: "Newsreader", "Iowan Old Style", Georgia, serif;
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --col: 640px;
 }
 * { box-sizing: border-box; }
-html { background: var(--bg); scroll-behavior: smooth; }
+html { background: var(--bg); }
 body {
   margin: 0; background: var(--bg); color: var(--text);
-  font: 400 clamp(18px, 1.35vw, 21px)/1.72 var(--serif);
+  font: 400 clamp(18px, 1.3vw, 21px)/1.74 var(--serif);
   -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-::selection { background: var(--accent); color: var(--bg); }
-a { color: var(--text); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 4px; text-decoration-thickness: 1px; }
-a:hover { color: var(--accent); }
+::selection { background: var(--emerald); color: var(--bg); }
+a { color: var(--text); text-decoration: underline; text-decoration-color: var(--emerald); text-underline-offset: 4px; text-decoration-thickness: 1px; }
+a:hover { color: var(--emerald); }
+:focus-visible { outline: 1px solid var(--amber); outline-offset: 4px; }
 
-#world { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .18; transition: opacity 1.2s ease; overflow: hidden; }
+/* the world (3D layers in ASCII) */
+#world { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; opacity: .22; transition: opacity .9s ease; }
 #world div, #world table { font-family: var(--mono) !important; }
-.vignette { position: fixed; inset: 0; z-index: 1; pointer-events: none;
-  background: radial-gradient(ellipse 70% 60% at 50% 45%, transparent 0%, rgba(11,11,13,.55) 70%, var(--bg) 100%); }
+body.quiet #world { opacity: 0; }
+.veil { position: fixed; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(90deg, var(--bg) 0%, rgba(8,9,11,.92) 38%, rgba(8,9,11,.55) 62%, rgba(8,9,11,.1) 100%); }
+@media (max-width: 980px) { .veil { background: rgba(8,9,11,.78); } }
+
+/* layer buttons that follow the 3D layers */
+.hit { position: fixed; z-index: 4; display: none; transform: translate(-50%, -50%);
+  font: 600 11px/1 var(--mono); letter-spacing: .22em; text-transform: uppercase;
+  background: transparent; color: var(--muted); border: 1px solid var(--line); padding: 8px 12px 8px 22px; cursor: pointer; }
+.hit::before { content: ""; position: absolute; left: 9px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--faint); transition: background .3s; }
+.hit:hover, .hit.on { color: var(--text); border-color: var(--emerald); }
+.hit:hover::before, .hit.on::before { background: var(--amber); box-shadow: 0 0 10px var(--amber); }
+@media (min-width: 981px) { body.gl .hit { display: block; } }
+
+/* side index */
+.index { position: fixed; left: 28px; top: 50%; transform: translateY(-50%); z-index: 5; display: none; }
+.index a { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--faint);
+  font: 400 11px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; padding: 7px 0; }
+.index a i { width: 18px; height: 1px; background: var(--faint); transition: width .4s, background .4s; }
+.index a span { opacity: 0; transition: opacity .3s; }
+.index:hover a span, .index a.on span { opacity: 1; }
+.index a.on { color: var(--text); }
+.index a.on i { width: 34px; background: var(--emerald); }
+@media (min-width: 1180px) { .index { display: block; } }
+.progress { position: fixed; left: 0; top: 0; height: 2px; background: var(--emerald); z-index: 6; width: 0; }
 
 main { position: relative; z-index: 2; }
-.letter { max-width: 640px; margin: 0 auto; padding: 0 22px; }
+.col { max-width: var(--col); margin: 0 auto; padding: 0 22px; }
+@media (min-width: 1180px) { .col { margin-left: max(170px, calc(50vw - 520px)); } }
 
 .label { font: 600 11px/1 var(--mono); letter-spacing: .28em; text-transform: uppercase; color: var(--muted); }
-.label b { color: var(--accent); font-weight: 600; }
+.label b { color: var(--emerald); font-weight: 600; }
 
 /* cover */
-.cover { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: 12vh 0; }
-.cover h1 { font: 400 clamp(40px, 6.4vw, 76px)/1.02 var(--serif); letter-spacing: -.02em; margin: 22px 0 26px; }
-.cover h1 em { font-style: italic; color: var(--muted); }
-.cover .from { font: 400 13px/1.7 var(--mono); color: var(--muted); }
+.cover { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: 14vh 0 10vh; }
+.cover h1 { font: 300 clamp(42px, 6.6vw, 84px)/1.0 var(--serif); letter-spacing: -.025em; margin: 26px 0 28px; }
+.cover h1 em { font-style: italic; color: var(--emerald); }
+.meta { display: grid; grid-template-columns: repeat(3, auto); gap: 6px 36px; justify-content: start; font: 400 12px/1.6 var(--mono); color: var(--muted); }
+.meta b { display: block; color: var(--faint); font-weight: 400; letter-spacing: .18em; text-transform: uppercase; font-size: 10px; }
+@media (max-width: 560px) { .meta { grid-template-columns: 1fr 1fr; } }
 .scroll-hint { margin-top: 9vh; font: 400 12px var(--mono); color: var(--faint); letter-spacing: .1em; }
-.scroll-hint span { display: inline-block; animation: drift 2.4s ease-in-out infinite; }
+.scroll-hint span { display: inline-block; color: var(--amber); animation: drift 2.4s ease-in-out infinite; }
 @keyframes drift { 50% { transform: translateY(5px); } }
 
-section.part { padding: 18vh 0 6vh; }
-section.part h2 { font: 400 clamp(28px, 3.6vw, 40px)/1.15 var(--serif); letter-spacing: -.01em; margin: 14px 0 22px; }
-section.part h2 em { color: var(--accent); }
+section.ch { padding: 20vh 0 4vh; }
+section.ch h2 { font: 300 clamp(30px, 3.8vw, 46px)/1.12 var(--serif); letter-spacing: -.015em; margin: 16px 0 24px; }
+section.ch h2 em { color: var(--emerald); }
+section.ch h3 { font: 600 11px/1 var(--mono); letter-spacing: .24em; text-transform: uppercase; color: var(--emerald); margin: 2.4em 0 .8em; }
 p { margin: 0 0 1.05em; }
-.drop::first-letter { float: left; font-size: 3.4em; line-height: .86; padding: .06em .08em 0 0; color: var(--accent); }
+.lede { font-size: 1.12em; color: var(--text); }
+.drop::first-letter { float: left; font-size: 3.5em; line-height: .84; padding: .06em .08em 0 0; color: var(--emerald); font-weight: 300; }
 ul.quiet { list-style: none; padding: 0; margin: 1.2em 0; }
-ul.quiet li { padding: .55em 0 .55em 1.6em; border-top: 1px solid var(--line); position: relative; }
+ul.quiet li { padding: .6em 0 .6em 1.7em; border-top: 1px solid var(--line); position: relative; }
 ul.quiet li:last-child { border-bottom: 1px solid var(--line); }
-ul.quiet li::before { content: "—"; position: absolute; left: 0; color: var(--faint); }
+ul.quiet li::before { content: ""; position: absolute; left: 2px; top: 1.25em; width: 8px; height: 1px; background: var(--emerald); }
 ul.quiet b { font-weight: 500; }
+.pull { margin: 2em 0; padding-left: 20px; border-left: 2px solid var(--emerald); font: italic 300 1.25em/1.45 var(--serif); color: var(--text); }
+.stat-inline { font: 400 .85em var(--mono); color: var(--emerald); white-space: nowrap; }
 
-blockquote.premise {
-  margin: 8vh 0; padding: 0; border: 0;
-  font: 400 clamp(30px, 4.4vw, 50px)/1.14 var(--serif); letter-spacing: -.015em;
-}
-blockquote.premise em { color: var(--accent); }
-.premise-note { color: var(--muted); max-width: 52ch; }
+/* the premise: pinned, assembles while you scroll */
+.premise { height: 340vh; position: relative; }
+.premise .stick { position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: 8vh 22px 6vh; }
+.premise .words { font: 300 clamp(30px, min(4.6vw, 7.4vh), 62px)/1.08 var(--serif); letter-spacing: -.02em; max-width: 17em; margin: 16px 0 0; }
+body.quiet .hit { opacity: 0; pointer-events: none; }
+.hit { transition: opacity .6s ease, color .3s, border-color .3s; }
+.premise .w { opacity: .12; transition: opacity .35s ease, color .35s ease; }
+.premise .w.lit { opacity: 1; }
+.premise .agent { display: block; margin-top: .25em; font-style: italic; color: var(--emerald); transform-origin: left center; }
+.premise .agent .w.lit { text-shadow: 0 0 34px #1fbf8f55; }
+.premise .split { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 6vh; max-width: 860px; border-top: 1px solid var(--line); opacity: 0; transform: translateY(16px); transition: opacity .8s ease, transform .8s ease; }
+.premise .split.on { opacity: 1; transform: none; }
+.premise .split > div { padding: 14px 18px 0 0; }
+.premise .split b { display: block; font: 600 11px/1.8 var(--mono); letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
+.premise .split .mid b { color: var(--emerald); }
+.premise .split span { font-size: .92em; color: var(--muted); }
+@media (max-width: 640px) { .premise .split { grid-template-columns: 1fr; } }
+.premise .note { margin-top: 3vh; max-width: 48ch; color: var(--muted); opacity: 0; transition: opacity .8s ease .2s; }
+.premise .note.on { opacity: 1; }
 
-.layers { display: grid; gap: 0; margin: 2.2em 0; border-top: 1px solid var(--line); }
-.layers > div { display: grid; grid-template-columns: 7.5em 1fr; gap: 1em; padding: 1em 0; border-bottom: 1px solid var(--line); }
-.layers .k { font: 600 11px/1.9 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
-.layers .mid .k { color: var(--accent); }
-@media (max-width: 560px) { .layers > div { grid-template-columns: 1fr; gap: .2em; } }
-
-pre.flow { font: 400 13px/1.45 var(--mono); color: var(--muted); overflow-x: auto; margin: 1.6em 0; }
+/* the system: three layer cards */
+.layer-card { margin: 1.6em 0 0; padding: 1.4em 0 .4em; border-top: 1px solid var(--line); scroll-margin-top: 12vh; }
+.layer-card .tag { display: flex; align-items: baseline; gap: 12px; }
+.layer-card .tag .n { font: 300 48px/1 var(--serif); color: var(--faint); }
+.layer-card.on .tag .n { color: var(--emerald); }
+.layer-card .tag .t { font: 600 11px/1 var(--mono); letter-spacing: .24em; text-transform: uppercase; color: var(--muted); }
+.layer-card h4 { font: 300 clamp(24px, 2.8vw, 32px)/1.2 var(--serif); margin: .5em 0 .6em; }
+.layer-card h4 em { color: var(--emerald); }
 
 /* numbers */
 .numbers { display: grid; grid-template-columns: repeat(2, 1fr); border-top: 1px solid var(--line); margin: 2em 0 1em; }
-.numbers > div { padding: 1.2em 0; border-bottom: 1px solid var(--line); }
+.numbers > div { padding: 1.3em 0; border-bottom: 1px solid var(--line); }
 .numbers > div:nth-child(odd) { padding-right: 1.2em; border-right: 1px solid var(--line); }
 .numbers > div:nth-child(even) { padding-left: 1.2em; }
-.numbers .v { font: 400 clamp(34px, 4.6vw, 52px)/1 var(--serif); letter-spacing: -.02em; }
-.numbers .n { font: 400 12px/1.6 var(--mono); color: var(--muted); margin-top: .5em; }
-.numbers .n b { color: var(--accent); font-weight: 400; }
+.numbers .v { font: 300 clamp(36px, 4.8vw, 56px)/1 var(--serif); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.numbers .n { font: 400 12px/1.6 var(--mono); color: var(--muted); margin-top: .55em; }
+.numbers .n b { color: var(--emerald); font-weight: 400; }
 .small { font: 400 12px/1.7 var(--mono); color: var(--faint); }
 
-.sign { padding: 16vh 0 12vh; }
-.sign .name { font: italic 400 clamp(30px, 4vw, 44px)/1.1 var(--serif); margin: .4em 0 .2em; }
-.portrait { display: block; width: 220px; height: auto; margin: 2.4em 0 1em; opacity: .9; filter: grayscale(1) contrast(1.05); border: 1px solid var(--line); }
-footer { padding: 4vh 0 8vh; font: 400 12px/1.8 var(--mono); color: var(--faint); }
+/* lessons */
+.lessons { counter-reset: l; list-style: none; padding: 0; margin: 1.5em 0; }
+.lessons li { counter-increment: l; display: grid; grid-template-columns: 3em 1fr; padding: 1em 0; border-top: 1px solid var(--line); }
+.lessons li::before { content: counter(l, decimal-leading-zero); font: 400 12px/2.2 var(--mono); color: var(--emerald); }
+.lessons li:last-child { border-bottom: 1px solid var(--line); }
+.lessons b { font-weight: 500; display: block; }
+.lessons span { color: var(--muted); font-size: .94em; }
+
+.sign { padding: 20vh 0 10vh; }
+.sign .name { font: italic 300 clamp(32px, 4.2vw, 48px)/1.1 var(--serif); margin: .3em 0 .15em; }
+.sign .name::after { content: ""; display: inline-block; width: .42em; height: .06em; margin-left: .2em; background: var(--amber); animation: blink 1.1s steps(1) infinite; vertical-align: baseline; }
+@keyframes blink { 50% { opacity: 0; } }
+.portrait { display: block; width: 210px; height: auto; margin: 2.4em 0 1.2em; opacity: .85; filter: grayscale(1) contrast(1.05); border: 1px solid var(--line); }
+footer { padding: 2vh 0 9vh; font: 400 12px/1.9 var(--mono); color: var(--faint); }
 footer a { color: var(--muted); }
 
-.reveal { opacity: 0; transform: translateY(14px); transition: opacity 1.1s ease, transform 1.1s ease; }
+.reveal { opacity: 0; transform: translateY(16px); transition: opacity 1.1s ease, transform 1.1s ease; }
 .reveal.in { opacity: 1; transform: none; }
-@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } #world { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; transition: none; }
+  #world, .hit { display: none !important; }
+  .premise { height: auto; } .premise .stick { position: static; height: auto; padding: 18vh 0; }
+  .premise .w { opacity: 1; } .premise .split, .premise .note { opacity: 1; transform: none; }
+  .scroll-hint span, .sign .name::after { animation: none; }
+}
 </style>
 <script type="importmap">
 { "imports": {
@@ -108,117 +172,173 @@ footer a { color: var(--muted); }
 </script>
 </head>
 <body>
+<div class="progress" id="progress"></div>
 <div id="world" aria-hidden="true"></div>
-<div class="vignette" aria-hidden="true"></div>
+<div class="veil" aria-hidden="true"></div>
+<button class="hit" data-go="comeco" data-layer="0" type="button">começo</button>
+<button class="hit" data-go="meio" data-layer="1" type="button">meio</button>
+<button class="hit" data-go="fim" data-layer="2" type="button">fim</button>
 
-<main class="letter">
+<nav class="index" aria-label="Capítulos">
+  <a href="#contexto"><i></i><span>01 contexto</span></a>
+  <a href="#problema"><i></i><span>02 o problema</span></a>
+  <a href="#premissa"><i></i><span>03 a premissa</span></a>
+  <a href="#sistema"><i></i><span>04 o sistema</span></a>
+  <a href="#memoria"><i></i><span>05 a memória</span></a>
+  <a href="#fluxo"><i></i><span>06 sem datas</span></a>
+  <a href="#numeros"><i></i><span>07 os números</span></a>
+  <a href="#aprendi"><i></i><span>08 o que aprendi</span></a>
+</nav>
 
-  <header class="cover" data-layer="-1">
-    <div class="label">uma carta · <b>são paulo</b></div>
-    <h1>Sobre construir software com agentes, <em>e sobre onde eu ainda sou necessário.</em></h1>
-    <div class="from">de Henrique Menezes<br>programador, dono de um harness</div>
-    <div class="scroll-hint"><span>↓</span> role devagar</div>
+<main>
+  <header class="cover col" data-layer="-1">
+    <div class="label">case · <b>em produção</b></div>
+    <h1>O humano no começo e no fim. <em>O agente no meio.</em></h1>
+    <div class="meta">
+      <div><b>quem</b>Henrique Menezes</div>
+      <div><b>onde</b>São Paulo</div>
+      <div><b>o quê</b>um SaaS em produção</div>
+    </div>
+    <div class="scroll-hint"><span>↓</span> role devagar · ou clique nas camadas</div>
   </header>
 
-  <section class="part reveal" data-layer="-1">
-    <div class="label">01 · antes de tudo</div>
-    <p class="drop">Faz alguns meses que eu não digito a maior parte do código que vai para produção. Quem digita é um time de agentes de IA. Eu continuo programador, mas o meu trabalho mudou de lugar.</p>
-    <p>Esta carta é sobre esse lugar novo. Não é sobre ferramentas, nem sobre qual modelo é melhor. É sobre uma divisão de trabalho que eu levei tempo para entender, e que hoje eu defendo como premissa.</p>
+  <section class="ch col reveal" id="contexto" data-layer="-1">
+    <div class="label">01 · contexto</div>
+    <h2>Um produto real, <em>um time que não dorme.</em></h2>
+    <p class="drop">O FoodBot é um SaaS para restaurantes de delivery: pedidos, avaliações, cardápio, repasses e um assistente que conversa com o dono da loja. Está em produção, com clientes de verdade usando todo dia.</p>
+    <p>Quem escreve a maior parte do código é um time de agentes de IA, cada um com um papel. Eu continuo programador. Mas o meu trabalho mudou de lugar, e este case é sobre esse lugar novo.</p>
   </section>
 
-  <section class="part reveal" data-layer="-1">
-    <div class="label">02 · a premissa</div>
-    <blockquote class="premise">O humano é dono da direção, do produto e da qualidade. <em>O agente implementa.</em></blockquote>
-    <p class="premise-note">A minha atenção é o recurso mais caro do sistema. Então ela fica onde vale mais: no começo, decidindo o que fazer, e no fim, revisando pelo risco. O meio é do harness.</p>
-    <div class="layers">
-      <div><span class="k">começo · humano</span><span>o que construir, e por quê</span></div>
-      <div class="mid"><span class="k">meio · harness</span><span>os agentes planejam, constroem, testam e revisam dentro das travas</span></div>
-      <div><span class="k">fim · humano</span><span>review por risco, depois o release</span></div>
+  <section class="ch col reveal" id="problema" data-layer="-1">
+    <div class="label">02 · o problema</div>
+    <h2>O gargalo deixou de ser o código. <em>Virou a atenção.</em></h2>
+    <p>Um time de agentes produz mais do que um humano consegue ler. Numa semana comum, passam de trezentas mudanças pela esteira <span class="stat-inline" id="pr-week"></span>. Ler tudo é impossível. Fingir que leu é pior.</p>
+    <p class="pull">A pergunta deixou de ser "como escrever mais rápido". Passou a ser: onde a atenção humana vale mais, e como proteger o resto sem ela?</p>
+  </section>
+
+  <section class="premise" id="premissa" data-layer="-1" aria-label="A premissa">
+    <div class="stick col">
+      <div class="label">03 · a premissa</div>
+      <p class="words" id="words">
+        <span class="phrase">O humano é dono da direção, do produto e da qualidade.</span>
+        <span class="agent">O agente implementa.</span>
+      </p>
+      <div class="split" id="split">
+        <div><b>começo · humano</b><span>o que construir, e por quê</span></div>
+        <div class="mid"><b>meio · harness</b><span>os agentes planejam, constroem, testam e revisam dentro das travas</span></div>
+        <div><b>fim · humano</b><span>review por risco, depois o release</span></div>
+      </div>
+      <p class="note" id="note">A minha atenção é o recurso mais caro do sistema. Ela fica no começo, decidindo o que fazer, e no fim, revisando pelo risco. O meio é do harness.</p>
     </div>
   </section>
 
-  <section class="part reveal" data-layer="0">
-    <div class="label">03 · o começo</div>
-    <h2>Decidir o que vale <em>construir</em>.</h2>
-    <p>Tudo entra por um só lugar: um pedido meu, uma dor de cliente, algo que a produção mostrou. Nada vira trabalho enquanto não cabe num card.</p>
-    <ul class="quiet">
-      <li><b>O problema</b>, em uma frase, com o dado que prova que ele existe.</li>
-      <li><b>O aceite</b>: como saber que acabou.</li>
-      <li><b>Os testes</b> que provam o aceite. Sem eles, o trabalho volta.</li>
-      <li><b>As áreas</b> que vão mudar, que dizem quem revisa e o que conferir depois.</li>
-      <li><b>Um dono</b>, e um tamanho que caiba em poucos dias de trabalho de agente.</li>
-    </ul>
-    <p>Antes de qualquer plano, o time me faz uma rodada curta de perguntas, cada uma com opções e uma recomendação. Eu respondo em segundos. O agente não adivinha o que eu quero; ele pergunta.</p>
+  <section class="ch col reveal" id="sistema" data-layer="-1">
+    <div class="label">04 · o sistema</div>
+    <h2>Três camadas. <em>Os nomes mudam, as camadas não.</em></h2>
+    <p>Os agentes ganham e perdem papéis conforme o trabalho pede. O que não muda é a forma: um começo humano, um meio automático e cercado, e um fim humano. Clique numa camada à direita, ou siga lendo.</p>
+
+    <article class="layer-card" id="comeco" data-layer="0">
+      <div class="tag"><span class="n">1</span><span class="t">começo · humano</span></div>
+      <h4>Decidir o que vale <em>construir</em>.</h4>
+      <p>Tudo entra por um só lugar: um pedido meu, uma dor de cliente, algo que a produção mostrou. Nada vira trabalho enquanto não cabe num card.</p>
+      <ul class="quiet">
+        <li><b>O problema</b>, em uma frase, com o dado que prova que ele existe.</li>
+        <li><b>O aceite e os testes</b> que provam o aceite. Sem testes, o trabalho volta.</li>
+        <li><b>As áreas</b> que vão mudar: elas escolhem quem revisa e o que conferir depois.</li>
+        <li><b>Um dono</b> e um tamanho pequeno. Maior que isso, divide.</li>
+      </ul>
+      <p>Antes de planejar, o time me faz uma rodada curta de perguntas, cada uma com opções e uma recomendação. Eu respondo em segundos. O agente não adivinha; pergunta.</p>
+    </article>
+
+    <article class="layer-card" id="meio" data-layer="1">
+      <div class="tag"><span class="n">2</span><span class="t">meio · harness</span></div>
+      <h4>O meio é do <em>harness</em>.</h4>
+      <p>Harness é o arreio: papéis, travas e trilhos que deixam os agentes correrem sem que eu segure a mão deles. Eu não acompanho linha por linha. Eu desenho o trilho.</p>
+      <h3>papéis, não pessoas</h3>
+      <ul class="quiet">
+        <li><b>Produto</b> transforma demanda em card, prioriza e delega.</li>
+        <li><b>Entrega</b> é dona do caminho até a produção: trens, release, conferência.</li>
+        <li><b>Líder técnico</b> cuida da arquitetura, dos incidentes e da gravidade de cada problema.</li>
+        <li><b>Executores</b> escrevem, teste primeiro, cada um na sua cópia do repositório.</li>
+        <li><b>Revisores</b> aprovam o commit exato. Ninguém aprova o próprio código.</li>
+      </ul>
+      <h3>travas e trilhos</h3>
+      <ul class="quiet">
+        <li><b>Trava dura só para o que não dá para desfazer:</b> produção, a branch principal, segredos, o banco. Isso espera um sim meu.</li>
+        <li><b>Trens:</b> o que foi aprovado viaja junto, com uma verificação completa por lote. Se o lote falha, o trem acha o culpado e devolve só ele.</li>
+        <li><b>Quarentena</b> para teste instável, com prazo. Nunca debaixo do tapete.</li>
+        <li><b>Economia:</b> quanto mais caro o erro, mais forte o modelo. Uma máquina, uma fila, com prioridade.</li>
+      </ul>
+    </article>
+
+    <article class="layer-card" id="fim" data-layer="2">
+      <div class="tag"><span class="n">3</span><span class="t">fim · humano</span></div>
+      <h4>Review por <em>risco</em>, depois o release.</h4>
+      <p>No fim eu não leio tudo. Eu leio o que pode quebrar e o que não volta atrás.</p>
+      <ul class="quiet">
+        <li><b>O que pode quebrar?</b> Dinheiro, um pedido perdido, uma loja fora do ar.</li>
+        <li><b>O que não volta?</b> Uma migração, um dado em produção, uma mensagem enviada. Só com um sim explícito, item por item.</li>
+        <li><b>Uma janela por dia</b> para subir, antes do pico. Toda novidade entra desligada.</li>
+        <li><b>Depois de subir,</b> alguém confere em produção as telas que mudaram. Vermelho: a novidade desliga na hora, e eu fico sabendo.</li>
+      </ul>
+      <p>O que a produção ensina volta para o começo, como um card novo. O ciclo fecha.</p>
+    </article>
   </section>
 
-  <section class="part reveal" data-layer="1">
-    <div class="label">04 · o meio</div>
-    <h2>O meio é do <em>harness</em>.</h2>
-    <p>Harness é o arreio: os papéis, as travas e os trilhos que deixam os agentes correrem sem que eu segure a mão deles. Eu não acompanho linha por linha. Eu desenho o trilho, e o trilho segura o resto.</p>
-    <ul class="quiet">
-      <li><b>Papéis, não pessoas.</b> Produto transforma demanda em card. Entrega é dona do caminho até a produção. Um líder técnico cuida da arquitetura e dos incidentes. Executores escrevem, teste primeiro. Revisores aprovam o commit exato.</li>
-      <li><b>Ninguém aprova o próprio código.</b> Nem agente, nem eu.</li>
-      <li><b>Trava dura só para o que não dá para desfazer:</b> produção, a branch principal, segredos, o banco. Isso espera um sim meu. O resto é revisão.</li>
-      <li><b>Trens.</b> O que foi aprovado viaja junto, com uma verificação completa por lote. Se o lote falha, o trem acha o culpado e devolve só ele.</li>
-      <li><b>Teste instável</b> vai para uma quarentena com prazo. Não para debaixo do tapete.</li>
-      <li><b>Economia.</b> Quanto mais caro o erro, mais forte o modelo. Trabalho mecânico fica com o modelo barato. Uma máquina, uma fila, com prioridade.</li>
-    </ul>
-  </section>
-
-  <section class="part reveal" data-layer="2">
-    <div class="label">05 · o fim</div>
-    <h2>Review por <em>risco</em>, depois o release.</h2>
-    <p>No fim eu não leio tudo. Eu leio o que pode quebrar e o que não volta atrás.</p>
-    <ul class="quiet">
-      <li><b>O que pode quebrar?</b> Dinheiro, um pedido perdido, uma loja fora do ar. Isso eu olho de perto.</li>
-      <li><b>O que não volta?</b> Uma migração de banco, um dado em produção, uma mensagem enviada a alguém. Isso só sai com um sim explícito, item por item.</li>
-      <li><b>Uma janela por dia</b> para subir, longe do pico de uso. Toda novidade entra desligada; ligar é outra decisão.</li>
-      <li><b>Depois de subir</b>, alguém confere em produção as telas que mudaram. Se algo fica vermelho, a novidade desliga na hora, e eu fico sabendo.</li>
-    </ul>
-    <p>O que a produção ensina volta para o começo, como um card novo. O ciclo fecha.</p>
-  </section>
-
-  <section class="part reveal" data-layer="1">
-    <div class="label">06 · a memória</div>
+  <section class="ch col reveal" id="memoria" data-layer="1">
+    <div class="label">05 · a memória</div>
     <h2>Um cérebro <em>local</em>, em texto.</h2>
-    <p>Agente sem memória alucina. A memória do meu time é um cofre de notas em markdown, versionado, na minha máquina. As decisões, as regras e o estado de cada papel vivem lá. A memória de cada agente só aponta para uma nota.</p>
-    <p>A regra mais simples é a que mais protege: um fato sem fonte não é fato. Cada afirmação aponta para um commit, um PR ou uma consulta. Uma passada leve por dia e uma funda por semana ligam o que está solto e arquivam o que morreu. Arquivar, nunca apagar.</p>
+    <p>Agente sem memória alucina. A memória do meu time é um cofre de notas em markdown, versionado, na minha máquina. Decisões, regras e o estado de cada papel vivem lá; a memória de cada agente só aponta para uma nota.</p>
+    <p class="pull">Um fato sem fonte não é fato.</p>
+    <p>Cada afirmação aponta para um commit, um PR ou uma consulta. Uma passada leve por dia e uma funda por semana ligam o que está solto e arquivam o que morreu. Arquivar, nunca apagar.</p>
   </section>
 
-  <section class="part reveal" data-layer="-1">
-    <div class="label">07 · sem datas</div>
+  <section class="ch col reveal" id="fluxo" data-layer="-1">
+    <div class="label">06 · sem datas</div>
     <h2>Ninguém estima. <em>O fluxo mede.</em></h2>
-    <p>Agente não sabe estimar em dias, e eu também nunca soube. Então ninguém chuta data. A unidade é o card, do momento em que começa até estar em produção e conferido. Com a vazão real das últimas semanas, milhares de simulações respondem uma pergunta honesta: quanto cabe em tantos dias, com 85% de chance.</p>
-    <p>Começar menos para terminar mais. Cada papel tem um limite de trabalho em andamento.</p>
+    <p>Agente não sabe estimar em dias, e eu também nunca soube. Então ninguém chuta data. A unidade é o card, do começo até estar em produção e conferido. Com a vazão real das últimas semanas, milhares de simulações respondem uma pergunta honesta: quanto cabe em tantos dias, com 85% de chance.</p>
+    <p>Começar menos para terminar mais: cada papel tem um limite de trabalho em andamento.</p>
   </section>
 
-  <section class="part reveal" data-layer="-1" id="numeros">
-    <div class="label">08 · os números</div>
+  <section class="ch col reveal" id="numeros" data-layer="-1">
+    <div class="label">07 · os números</div>
     <h2>O que isso produz, <em>em volume</em>.</h2>
-    <p>O código é privado. Os números abaixo são reais, contados nos repositórios, e uma rotina os atualiza toda semana.</p>
-    <div class="numbers" id="numbers">
-      <div><div class="v">—</div><div class="n">carregando…</div></div>
-    </div>
+    <p>O código é privado. Os números são reais, contados nos repositórios, e uma rotina os atualiza toda semana.</p>
+    <div class="numbers" id="numbers"><div><div class="n">carregando…</div></div></div>
     <p class="small" id="numbers-note"></p>
   </section>
 
-  <section class="sign reveal" data-layer="-1">
-    <div class="label">obrigado por ler</div>
-    <p>Eu ainda estou aprendendo onde o agente erra com confiança, e onde a minha atenção faz falta. Esta carta muda quando eu mudo.</p>
-    <img class="portrait" src="assets/retrato.svg" alt="Retrato em ASCII de Henrique Menezes" width="220" height="249">
-    <div class="name">Henrique Menezes</div>
-    <div class="from" style="font:400 13px/1.7 var(--mono);color:var(--muted)">programador · São Paulo</div>
+  <section class="ch col reveal" id="aprendi" data-layer="-1">
+    <div class="label">08 · o que aprendi</div>
+    <h2>Decisões que só o uso <em>ensinou</em>.</h2>
+    <ol class="lessons">
+      <li><div><b>O PR é uma unidade ruim para prever.</b><span>O agente só abre o PR com o trabalho pronto, então o PR parece instantâneo. Passei a medir o card, do começo até a produção.</span></div></li>
+      <li><div><b>Uma otimização de 1% não paga uma perda de cobertura.</b><span>Rodar só os testes dos módulos tocados parecia óbvio. Medido, economizava 1% e deixava testes de banco de fora. Ficou a suíte inteira.</span></div></li>
+      <li><div><b>Uma máquina compartilhada precisa de dono e de prioridade.</b><span>Um job noturno lento segurou a fila por horas e travou a entrega do dia. Hoje existe uma fila com ordem fixa e um limite de tempo.</span></div></li>
+      <li><div><b>Teste instável escondido custa mais que teste quebrado.</b><span>Um teste que falhava às vezes barrou uma mudança inocente. Agora ele vai para a quarentena, com prazo e dono, e nunca volta sozinho.</span></div></li>
+      <li><div><b>A trava certa é pequena.</b><span>Trava dura só no que não volta. Todo o resto é revisão. Travar tudo só ensina o time a contornar a trava.</span></div></li>
+    </ol>
+    <p>Ainda aprendo onde o agente erra com confiança, e onde a minha atenção faz falta. Este case muda quando eu mudo.</p>
   </section>
 
-  <footer>
+  <section class="sign col reveal" data-layer="-1">
+    <div class="label">obrigado por ler</div>
+    <img class="portrait" src="assets/retrato.svg" alt="Retrato em ASCII de Henrique Menezes" width="210" height="238">
+    <div class="name">Henrique Menezes</div>
+    <div class="small" style="color:var(--muted)">programador · São Paulo</div>
+  </section>
+
+  <footer class="col">
     <a href="https://github.com/HenriqueMachine">github</a> · <a href="https://www.linkedin.com/in/henrique-p-4141a8142/">linkedin</a><br>
     sem cookies, sem rastreador.
   </footer>
 </main>
 
 <script type="module">
-/* numbers, from the weekly metrics file */
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const fmt = n => n.toLocaleString("pt-BR");
+
+/* numbers */
 fetch("metrics.json", { cache: "no-store" }).then(r => r.json()).then(m => {
   const items = [
     [fmt(m.commits_total), `commits desde mar/26 · <b>+${fmt(m.commits_week)}</b> na semana`],
@@ -228,32 +348,69 @@ fetch("metrics.json", { cache: "no-store" }).then(r => r.json()).then(m => {
     [fmt(m.kotlin_files), "arquivos Kotlin"],
     [fmt(m.dart_files), "arquivos Dart"],
   ];
-  document.getElementById("numbers").innerHTML = items.map(([v, n]) => `<div><div class="v">${v}</div><div class="n">${n}</div></div>`).join("");
+  document.getElementById("numbers").innerHTML = items.map(([v, n]) => `<div><div class="v" data-to="${v}">${v}</div><div class="n">${n}</div></div>`).join("");
   document.getElementById("numbers-note").textContent = `atualizado em ${m.updated.split("-").reverse().join("/")} · semana ${m.week_iso}`;
+  document.getElementById("pr-week").textContent = `(${fmt(m.prs_week)} PRs na última semana)`;
 }).catch(() => { document.getElementById("numbers").innerHTML = '<div><div class="n">os números não carregaram agora.</div></div>'; });
 
-/* reveal + which layer the reader is in */
+/* premise: split into words */
+const words = document.getElementById("words");
+for (const el of words.querySelectorAll(".phrase, .agent")) {
+  el.innerHTML = el.textContent.trim().split(/\s+/).map(w => `<span class="w">${w}</span>`).join(" ");
+}
+const ws = [...words.querySelectorAll(".w")];
+const split = document.getElementById("split"), note = document.getElementById("note");
+const premise = document.getElementById("premissa");
+
+/* progress, index, premise, quiet world */
+const idx = [...document.querySelectorAll(".index a")];
+const chapters = idx.map(a => document.querySelector(a.getAttribute("href")));
+const bar = document.getElementById("progress");
+function onScroll() {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  bar.style.width = (100 * scrollY / Math.max(1, max)) + "%";
+  let cur = 0;
+  chapters.forEach((c, i) => { if (c.getBoundingClientRect().top < innerHeight * .45) cur = i; });
+  idx.forEach((a, i) => a.classList.toggle("on", i === cur));
+  const r = premise.getBoundingClientRect();
+  const span = premise.offsetHeight - innerHeight;
+  const p = Math.min(1, Math.max(0, -r.top / Math.max(1, span)));
+  const inPremise = r.top < innerHeight * .5 && r.bottom > innerHeight * .5;
+  document.body.classList.toggle("quiet", inPremise);
+  if (!reduce) {
+    const lit = Math.round(p * 1.35 * ws.length);
+    ws.forEach((w, i) => w.classList.toggle("lit", i < lit));
+    split.classList.toggle("on", p > .78);
+    note.classList.toggle("on", p > .86);
+  }
+}
+addEventListener("scroll", onScroll, { passive: true });
+onScroll();
+
+/* reveal + current layer */
 let focusLayer = () => {};
 const io = new IntersectionObserver(entries => {
   for (const e of entries) if (e.isIntersecting) {
     e.target.classList.add("in");
     if (e.target.dataset.layer !== undefined) focusLayer(Number(e.target.dataset.layer));
   }
-}, { threshold: 0.35 });
-document.querySelectorAll(".reveal, .cover").forEach(el => io.observe(el));
+}, { threshold: 0, rootMargin: "0px 0px -18% 0px" });
+document.querySelectorAll(".reveal, .cover, .layer-card").forEach(el => io.observe(el));
+const cards = document.querySelectorAll(".layer-card");
+const io2 = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("on", e.isIntersecting)), { threshold: 0, rootMargin: "-40% 0px -40% 0px" });
+cards.forEach(c => io2.observe(c));
 
-/* the world: the three layers, drawn in ASCII, quiet in the background */
+/* the world: three layers in ASCII; the labels follow them and are clickable */
 (async () => {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (reduce) return;
   try {
     const THREE = await import("three");
     const { AsciiEffect } = await import("three/addons/effects/AsciiEffect.js");
     const world = document.getElementById("world");
-    const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 1, 1000);
-    camera.position.set(0, 60, 360);
+    const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 1, 1200);
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0, 0, 0);
-    const l1 = new THREE.PointLight(0xffffff, 3, 0, 0); l1.position.set(300, 420, 300); scene.add(l1);
+    const l1 = new THREE.PointLight(0xffffff, 3.2, 0, 0); l1.position.set(320, 420, 320); scene.add(l1);
     const l2 = new THREE.PointLight(0xffffff, .8, 0, 0); l2.position.set(-300, -200, -220); scene.add(l2);
     const mat = new THREE.MeshPhongMaterial({ flatShading: true });
     const group = new THREE.Group(); scene.add(group);
@@ -264,32 +421,66 @@ document.querySelectorAll(".reveal, .cover").forEach(el => io.observe(el));
       group.add(m); return m;
     });
     const effect = new AsciiEffect(new THREE.WebGLRenderer(), " .:-+*=%@#", { invert: true, resolution: innerWidth < 700 ? 0.11 : 0.15 });
-    effect.setSize(innerWidth, innerHeight);
-    effect.domElement.style.color = "#e9e6df";
-    effect.domElement.style.backgroundColor = "transparent";
     world.appendChild(effect.domElement);
-    let focus = -1, sy = 0;
+    effect.domElement.style.color = "#1fbf8f";
+    effect.domElement.style.backgroundColor = "transparent";
+    document.body.classList.add("gl");
+
+    const wide = () => innerWidth > 980;
+    const home = new THREE.Vector3(), look = new THREE.Vector3();
+    function layout() {
+      camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+      effect.setSize(innerWidth, innerHeight);
+      group.position.x = wide() ? 230 : 0;
+      home.set(0, 60, 380); look.set(group.position.x * .35, 0, 0);
+    }
+    layout(); camera.position.copy(home);
+    addEventListener("resize", layout);
+
+    let focus = -1, sy = 0, zoomTo = null;
     focusLayer = i => { focus = i; };
-    addEventListener("scroll", () => { sy = scrollY / Math.max(1, document.body.scrollHeight - innerHeight); }, { passive: true });
-    addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); effect.setSize(innerWidth, innerHeight); });
+    addEventListener("scroll", () => { sy = scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight); }, { passive: true });
+
+    const hits = [...document.querySelectorAll(".hit")];
+    hits.forEach(h => h.addEventListener("click", () => {
+      const i = Number(h.dataset.layer);
+      focus = i; zoomTo = i;
+      setTimeout(() => { zoomTo = null; }, 1600);
+      document.getElementById(h.dataset.go).scrollIntoView({ behavior: "smooth", block: "start" });
+    }));
+
+    const tmp = new THREE.Vector3(), camTarget = new THREE.Vector3(), s3 = new THREE.Vector3();
     const t0 = performance.now(); let last = 0;
-    const target = new THREE.Vector3();
     (function tick(now) {
       requestAnimationFrame(tick);
-      if (document.hidden || now - last < 70) return;
+      if (document.hidden || now - last < 66) return;
       last = now;
       const t = (now - t0) / 1000;
-      group.rotation.y = t * 0.12 + sy * 2.2;
+      group.rotation.y = t * 0.12 + sy * 2.4;
       group.rotation.x = 0.22;
       layers.forEach((m, i) => {
-        const s = focus === -1 ? 1 : (focus === i ? 1.3 : 0.7);
-        m.scale.lerp(target.set(s, s, s), 0.08);
+        const s = focus === -1 ? 1 : (focus === i ? 1.3 : 0.72);
+        m.scale.lerp(s3.set(s, s, s), 0.08);
         m.position.y = m.userData.base + Math.sin(t * 0.8 + i) * 3;
         if (i === 1) m.rotation.z = t * 0.3;
       });
+      if (zoomTo !== null) {
+        layers[zoomTo].getWorldPosition(tmp);
+        camTarget.set(tmp.x * .6, tmp.y * .9 + 20, 250);
+      } else camTarget.copy(home);
+      camera.position.lerp(camTarget, 0.07);
+      camera.lookAt(look);
       effect.render(scene, camera);
+      if (wide()) hits.forEach((h, i) => {
+        layers[i].getWorldPosition(tmp); tmp.x += 170; tmp.project(camera);
+        const colRight = document.querySelector(".cover").getBoundingClientRect().right;
+        const x = Math.min(innerWidth - 70, Math.max(colRight + 90, (tmp.x + 1) / 2 * innerWidth));
+        h.style.left = x + "px";
+        h.style.top = ((1 - tmp.y) / 2 * innerHeight) + "px";
+        h.classList.toggle("on", focus === i);
+      });
     })(0);
-  } catch (e) { /* no WebGL or no network: the letter reads the same without it */ }
+  } catch (e) { /* no WebGL or no network: the case reads the same without it */ }
 })();
 </script>
 </body>
