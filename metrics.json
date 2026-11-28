@@ -1,0 +1,13 @@
+{
+  "updated": "2026-11-28",
+  "week_iso": "2026-W48",
+  "since": "2026-03-01",
+  "commits_total": 6860,
+  "commits_week": 639,
+  "prs_total": 2437,
+  "prs_week": 326,
+  "test_files": 2007,
+  "migrations": 213,
+  "kotlin_files": 3420,
+  "dart_files": 1869
+}
