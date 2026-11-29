@@ -5,7 +5,7 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
-import { buildOctopus, GEAR, gearSave } from "./polvo3d.js";
+import { buildOctopus, GEAR, gearSave, SUIT } from "./polvo3d.js";
 import { makeKit, buildTool, buildModule, buildRocket, MODULES, TOOLS } from "./pecas3d.js";
 
 const V = THREE.Vector3;
@@ -41,13 +41,13 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
   }
   const pad = i => String(i).padStart(2, "0");
   root.innerHTML = `<div class="fg-wrap"><div class="fg" id="fg"></div>
-    <div class="fg-top"><span class="fg-dots" id="fgdots"></span><span class="fg-step" id="fghud"></span><span class="fg-fuel" id="fgfuel"></span><span class="fg-timer" id="fgtimer"></span><button type="button" class="fg-fs" title="tela cheia (F)" aria-label="tela cheia">⛶</button></div>
+    <div class="fg-top"><span class="fg-dots" id="fgdots"></span><span class="fg-lv" id="fglv">nv 0</span><span class="fg-step" id="fghud"></span><button type="button" class="fg-auto" id="fgauto" title="assistir: o polvo joga sozinho (P)">▶ assistir</button><span class="fg-fuel" id="fgfuel"></span><span class="fg-timer" id="fgtimer"></span><button type="button" class="fg-fs" title="tela cheia (F)" aria-label="tela cheia">⛶</button></div>
     <div class="fg-check" id="fgcheck"></div><div class="fg-help" id="fghelp">wasd/setas: andar · clique ou toque: ir · arraste: girar · R: recomeça · F: tela cheia</div>
     <div class="fg-labels" id="fglab"></div><div class="fg-count" id="fgcount"></div><div class="fg-edge" id="fgedge"></div><canvas class="fg-mini" id="fgmini" width="300" height="300"></canvas>
     <div class="fg-panel open" id="fgpanel"><button type="button" class="fg-ph" id="fgph"><span id="fgpt"></span><span class="chev">▾</span></button><div class="fg-pb" id="fgpb"></div></div></div>`;
   const wrap = root.querySelector("#fg"), hud = root.querySelector("#fghud"), panelEl = root.querySelector("#fgpanel"), labLayer = root.querySelector("#fglab"), countEl = root.querySelector("#fgcount");
   const wrapBox = root.querySelector(".fg-wrap"), timerEl = root.querySelector("#fgtimer"), edgeEl = root.querySelector("#fgedge"), mini = root.querySelector("#fgmini");
-  const dotsEl = root.querySelector("#fgdots"), fuelEl = root.querySelector("#fgfuel"), checkEl = root.querySelector("#fgcheck"), helpEl = root.querySelector("#fghelp"), pbEl = root.querySelector("#fgpb"), ptEl = root.querySelector("#fgpt");
+  const lvEl = root.querySelector("#fglv"), autoBtn = root.querySelector("#fgauto"), dotsEl = root.querySelector("#fgdots"), fuelEl = root.querySelector("#fgfuel"), checkEl = root.querySelector("#fgcheck"), helpEl = root.querySelector("#fghelp"), pbEl = root.querySelector("#fgpb"), ptEl = root.querySelector("#fgpt");
   root.querySelector("#fgph").addEventListener("click", () => panelEl.classList.toggle("open"));
   let helpSeen = false; try { helpSeen = localStorage.getItem("hm_help") === "1"; } catch (e) {}
   if (helpSeen) helpEl.hidden = true;
@@ -120,6 +120,43 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
   const chevGeo = new THREE.ShapeGeometry(chevShape);
   const chevrons = [0, 1, 2, 3].map(() => { const g = new THREE.Group(); const m = new THREE.Mesh(chevGeo, new THREE.MeshBasicMaterial({ color: EM, transparent: true, opacity: .5, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; g.add(m); g.userData.m = m; scene.add(g); return g; });
 
+  /* ---------- the assembly crew: a tower crane and two welding drones ---------- */
+  const crane = new THREE.Group(); crane.position.set(1.75, RK.TH + .5, -.55); scene.add(crane);
+  const jib = K.wire(new THREE.BoxGeometry(3.6, .12, .14), EM, .8); jib.position.x = -1.55; crane.add(jib);
+  const cw = K.wire(new THREE.BoxGeometry(.5, .3, .3), EM, .8); cw.position.x = .45; crane.add(cw);
+  const cabin = K.glow(new THREE.BoxGeometry(.16, .12, .16), AMB); cabin.position.set(0, -.12, .12); crane.add(cabin);
+  const trolley = K.wire(new THREE.BoxGeometry(.22, .1, .22), 0xbfffe9); trolley.position.y = -.1; crane.add(trolley);
+  const cableGeo = new THREE.BufferGeometry().setFromPoints([new V(), new V(0, -1, 0)]);
+  const cable = new THREE.Line(cableGeo, new THREE.LineBasicMaterial({ color: 0x7fe8c8 })); scene.add(cable);
+  const hook = new THREE.Group(); hook.add(K.glow(new THREE.TorusGeometry(.09, .022, 6, 16, Math.PI * 1.4), AMB)); hook.add(K.wire(new THREE.BoxGeometry(.12, .1, .08), EM)); hook.children[1].position.y = .12; scene.add(hook);
+  const cranePark = new V(.2, 6.5, .9);
+  const craneT = cranePark.clone(); // where the hook goes
+  function craneUpdate(dt) {
+    const p = crane.position, dx = craneT.x - p.x, dz = craneT.z - p.z, hd = Math.min(3.3, Math.hypot(dx, dz));
+    crane.rotation.y = lerpAngle(crane.rotation.y, Math.atan2(dz, -dx), 1 - Math.exp(-dt * 3));
+    trolley.position.x += (-hd - trolley.position.x) * (1 - Math.exp(-dt * 3));
+    const tw = trolley.getWorldPosition(new V()); hook.position.set(tw.x, hook.position.y + (craneT.y + .32 - hook.position.y) * (1 - Math.exp(-dt * 3)), tw.z);
+    cableGeo.setFromPoints([tw, hook.position.clone().add(new V(0, .17, 0))]);
+  }
+  hook.position.copy(cranePark);
+  function buildDrone() {
+    const d = new THREE.Group(); d.add(K.wire(new THREE.BoxGeometry(.26, .08, .26), EM));
+    const rotors = []; for (const [x, z] of [[-.17, -.17], [.17, -.17], [-.17, .17], [.17, .17]]) { const r = K.glow(new THREE.CircleGeometry(.1, 16), 0x7fe8c8, .35); r.rotation.x = -Math.PI / 2; r.position.set(x, .06, z); d.add(r); rotors.push(r); const arm = K.rod(new V(0, 0, 0), new V(x, .05, z), .01, EM); d.add(arm); }
+    const eye = K.glow(new THREE.SphereGeometry(.04, 8, 6), AMB); eye.position.set(0, -.06, .12); d.add(eye);
+    const torch = K.rod(new V(0, -.04, .1), new V(0, -.2, .26), .012, 0xbfffe9); d.add(torch);
+    scene.add(d); d.userData.rotors = rotors; return d;
+  }
+  const drones = [buildDrone(), buildDrone()];
+  const dronePark = [new V(2.6, 1.4, -1.4), new V(.9, 1.4, -1.6)];
+  const droneT = dronePark.map(v => v.clone());
+  drones.forEach((d, k) => d.position.copy(dronePark[k]));
+  const weld = new THREE.Sprite(new THREE.SpriteMaterial({ map: soft, color: 0xfff1d6, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); weld.scale.setScalar(1.1); scene.add(weld);
+  const bolts = new THREE.Group(); for (let k = 0; k < 6; k++) { const b = K.wire(new THREE.CylinderGeometry(.05, .05, .1, 6), 0xbfffe9, 1, true, 1); b.userData.a = k / 6 * Math.PI * 2; bolts.add(b); } bolts.visible = false; scene.add(bolts);
+  const sweep = K.glow(new THREE.TorusGeometry(.75, .025, 4, 40), 0xd6fff1); sweep.rotation.x = Math.PI / 2; sweep.visible = false; scene.add(sweep);
+  // ink trail on the ground
+  const inks = []; for (let k = 0; k < 28; k++) { const m = new THREE.Mesh(new THREE.CircleGeometry(.5, 18), new THREE.MeshBasicMaterial({ map: soft, color: 0x0f6b50, transparent: true, opacity: 0, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = .03; m.userData.life = 0; scene.add(m); inks.push(m); }
+  let inkHead = 0, inkAcc = 0;
+
   const slot = new THREE.Mesh(new THREE.RingGeometry(.45, .55, 32), new THREE.MeshBasicMaterial({ color: 0xbfffe9, transparent: true, opacity: .8, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); slot.visible = false; scene.add(slot);
 
   /* ---------- effects ---------- */
@@ -143,7 +180,7 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
   const nozzleGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: soft, color: 0xffb08a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); nozzleGlow.scale.setScalar(3.5); RK.rocket.add(nozzleGlow); nozzleGlow.position.y = -.4;
 
   /* ---------- state ---------- */
-  const st = { pos: new V(0, 0, 5.2), face: 0, target: null, next: 0, carry: -1, mod: null, busy: false, inside: -1, inZone: false, phase: "build", hold: 0, holding: false, count: 10, ry: 0, rv: 0, t0: null, vel: new V(), shot: null, t0r: 0, tEndR: 0, tools: 0 };
+  const st = { pos: new V(0, 0, 5.2), face: 0, target: null, next: 0, carry: -1, mod: null, busy: false, inside: -1, inZone: false, phase: "build", hold: 0, holding: false, count: 10, ry: 0, rv: 0, t0: null, vel: new V(), shot: null, t0r: 0, tEndR: 0, tools: 0, level: 0, pulse: 0, auto: false };
   const keys = new Set(); const tweens = [];
   let az = 0, azT = 0, T = 0, raf = 0, last = performance.now(), alive = true, countTimer = 0, titleBase = document.title;
   const favLink = document.querySelector('link[rel="icon"]'), favBase = favLink ? favLink.href : "";
@@ -197,7 +234,7 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
     await tween(.45, k => m.scale.setScalar(Math.max(.01, ease(k) * 1.4)));
     h.active = 0;
     h.sym.visible = false; st.tools = Math.max(st.tools, h.i + 1);
-    O.setGear(st.tools, true); gearSave(st.tools); burst(new V(st.pos.x, 2, st.pos.z), h.col);
+    O.setGear(st.tools, true); gearSave(st.tools); burst(new V(st.pos.x, 2, st.pos.z), h.col); O.hop();
     const a = m.position.clone(); await tween(.5, k => m.position.lerpVectors(a, carryPos(), ease(k)));
     st.carry = h.i; st.busy = false; ui();
     const z = zoneOf(h.i);
@@ -207,7 +244,33 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
     st.busy = true; st.target = null;
     const m = st.mod, a = m.position.clone(), to = RK.installAt(i);
     st.shot = { tgt: i === 6 ? new V(RK.bunkerPos.x, .8, RK.bunkerPos.z) : new V(0, Math.min(5.5, Math.max(1.6, to.y)), 0), dist: i === 6 ? (small ? 8 : 6) : (small ? 12 : 9.5), el: .3 };
-    await tween(fit(.8), k => { m.position.lerpVectors(a, to, ease(k)); m.rotation.y += .1; });
+    if (i !== 6) {
+      // 1. the crane hook comes down to the edge of the pad and takes the module
+      const pick = new V(st.pos.x, 0, st.pos.z).normalize().multiplyScalar(2.4).setY(1.1);
+      craneT.copy(pick);
+      await tween(fit(.6), k => m.position.lerpVectors(a, pick, ease(k)));
+      await tween(fit(.45), () => {});
+      // 2. it lifts the module to its place on the rocket
+      const lift0 = m.position.clone();
+      craneT.copy(to);
+      await tween(fit(1.1), k => { m.position.lerpVectors(lift0, to, ease(k)); m.rotation.y += .05; m.position.y += Math.sin(k * Math.PI) * .25; });
+      // 3. two drones weld the joints
+      droneT[0].copy(to).add(new V(-.95, .25, .55)); droneT[1].copy(to).add(new V(.95, -.15, .55));
+      await tween(fit(.45), () => {});
+      for (let n = 0; n < 4; n++) { const side = n % 2, at = droneT[side].clone().lerp(to, .78); weld.position.copy(at); burst(at, n === 3 ? AMB : 0xfff1d6); await tween(fit(.22), k => { weld.material.opacity = (1 - k) * (.7 + Math.random() * .3); }); }
+      weld.material.opacity = 0;
+      // 4. the bolts turn in
+      bolts.visible = true; bolts.position.copy(to);
+      await tween(fit(.45), k => bolts.children.forEach(b => { const r = .75 - k * .2; b.position.set(Math.sin(b.userData.a) * r, 0, Math.cos(b.userData.a) * r); b.rotation.y = k * 12; b.scale.setScalar(1 - k * .6); }));
+      bolts.visible = false;
+      droneT.forEach((v, k) => v.copy(dronePark[k])); craneT.copy(cranePark);
+    } else {
+      await tween(fit(.8), k => { m.position.lerpVectors(a, to, ease(k)); m.rotation.y += .1; });
+    }
+    // 5. a test light sweeps the module, and it lights up
+    sweep.visible = true; sweep.position.copy(to).add(new V(0, -.6, 0));
+    await tween(fit(.45), k => { sweep.position.y = to.y - .6 + k * 1.2; sweep.material.opacity = 1 - k * .5; m.scale.setScalar(1 + Math.sin(k * Math.PI) * .25); });
+    sweep.visible = false;
     scene.remove(m); st.mod = null; burst(to, i === 0 || i === 6 ? AMB : EM);
     const showPop = async (obj, dur = .5) => { obj.visible = true; obj.scale.setScalar(.01); await tween(dur, k => obj.scale.setScalar(Math.max(.01, k < .7 ? k / .7 * 1.15 : 1.15 - (k - .7) / .3 * .15))); obj.scale.setScalar(1); };
     const grow = async (obj, dur = .9) => { obj.visible = true; obj.scale.set(1, .01, 1); await tween(dur, k => obj.scale.set(1, Math.max(.01, ease(k)), 1)); };
@@ -224,14 +287,17 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
     setTimeout(() => { if (alive) st.shot = null; }, 650);
     fireBeam(to, new V(RK.bunkerPos.x, 1, RK.bunkerPos.z), FLOW[i].h ? AMB : EM);
     st.carry = -1; st.next++;
+    st.level = st.next; O.setLevel(st.level, true); O.hop(); lvEl.textContent = `nv ${st.level}`; lvEl.classList.remove("up"); void lvEl.offsetWidth; lvEl.classList.add("up");
+    burst(new V(st.pos.x, 2.2, st.pos.z), 0xbfffe9);
     if (st.next === N) { st.phase = "ready"; st.busy = false; ui(); readyPanel(); return; }
     st.busy = false; ui();
     const nx = FLOW[st.next];
-    panel(`<div class="tt">${MODULES[i]} instalado</div><p class="ok">✓ luz ${i + 1} de 9 acesa na torre.</p><p class="muted">próxima mão: <b class="${nx.h ? "h" : ""}">${nx.t}</b></p>`);
+    panel(`<div class="tt">${MODULES[i]} instalado</div><p class="ok">✓ luz ${i + 1} de 9 acesa na torre.</p><p><span class="k">traje</span>o polvo subiu para o <b>nível ${st.level}</b>: ${SUIT[st.level]}.</p><p class="muted">próxima mão: <b class="${nx.h ? "h" : ""}">${nx.t}</b></p>`);
   }
   async function refuse(h, why) {
     panel(`<div class="tt${h.f.h ? " h" : ""}">${pad(h.i + 1)} · ${h.f.t}</div><p class="no">✗ ${why}</p>`);
     h.ring.material.color.setHex(AMB);
+    O.shake();
     await tween(.7, k => { h.head.rotation.y = Math.sin(k * Math.PI * 6) * .55 * (1 - k); });
     h.head.rotation.y = 0; ui();
   }
@@ -272,13 +338,14 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
       document.title = st.count > 0 ? `T-${st.count} · lançamento` : "🚀 decolou!"; st.count > 0 ? favCount(st.count) : favRocket(0);
       ui();
       if (st.count === 5) RK.arms.forEach(a => tween(1.2, k => a.rotation.y = -ease(k) * 1.4));
-      if (st.count === 3) { P.flames.visible = true; P.flames.scale.setScalar(.3); }
+      if (st.count === 3) { P.flames.visible = true; P.flames.scale.setScalar(.3); O.cower(true); }
       if (st.count === 0) { clearInterval(countTimer); liftoff(); return; }
       st.count--;
     };
     tick(); countTimer = setInterval(tick, 1000);
   }
   function liftoff() {
+    O.cower(false); O.wave();
     st.phase = "launch"; st.ry = 0; st.rv = 0; st.tEndR = performance.now(); countEl.textContent = ""; ui();
     P.flames.scale.setScalar(1);
     let f = 0; const favTimer = setInterval(() => { if (!alive || f > 14) { clearInterval(favTimer); return; } favRocket(-f * 3); f++; }, 120);
@@ -326,6 +393,7 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
   }
   let cleanupOverlay = null;
   function orbit() {
+    if (st.auto) { st.auto = false; autoBtn.textContent = "▶ assistir de novo"; autoBtn.classList.remove("on"); wrapBox.classList.remove("auto"); }
     st.phase = "orbit"; ui();
     try { if (!localStorage.getItem("hm_orbit")) localStorage.setItem("hm_orbit", String(Date.now())); } catch (e) {}
     onOrbit && onOrbit();
@@ -340,8 +408,8 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
   function reset() {
     clearInterval(countTimer); if (cleanupOverlay) { cleanupOverlay(); cleanupOverlay = null; }
     if (st.mod) { scene.remove(st.mod); }
-    Object.assign(st, { pos: new V(0, 0, 5.2), face: 0, target: null, next: 0, carry: -1, mod: null, busy: false, inside: -1, inZone: false, phase: "build", hold: 0, holding: false, count: 10, ry: 0, rv: 0, t0: null, vel: new V(), shot: null, t0r: 0, tEndR: 0, tools: 0 });
-    hands.forEach(h => { h.sym.visible = true; });
+    Object.assign(st, { pos: new V(0, 0, 5.2), face: 0, target: null, next: 0, carry: -1, mod: null, busy: false, inside: -1, inZone: false, phase: "build", hold: 0, holding: false, count: 10, ry: 0, rv: 0, t0: null, vel: new V(), shot: null, t0r: 0, tEndR: 0, tools: 0, level: 0, pulse: 0, auto: st.auto });
+    hands.forEach(h => { h.sym.visible = true; }); O.setLevel(0); O.cower(false); lvEl.textContent = "nv 0"; craneT.copy(cranePark); droneT.forEach((v, k) => v.copy(dronePark[k])); weld.material.opacity = 0; bolts.visible = false; sweep.visible = false;
     tweens.length = 0; RK.reset(); RK.rocket.visible = true; O.setGear(0); countEl.textContent = "";
     hands.forEach(h => { h.agent.position.y = .3; h.agent.rotation.y = 0; h.armR.rotation.x = 0; h.head.rotation.y = 0; h.active = 0; });
     if (favLink) favLink.href = favBase; document.title = titleBase;
@@ -367,8 +435,15 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
   const onFs = () => { wrapBox.classList.toggle("fs", isFs() || wrapBox.classList.contains("fs-fallback")); };
   document.addEventListener("fullscreenchange", onFs); document.addEventListener("webkitfullscreenchange", onFs);
   root.querySelector(".fg-fs").addEventListener("click", toggleFs);
+  function setAuto(on) {
+    st.auto = on; autoBtn.textContent = on ? "■ parar" : "▶ assistir"; autoBtn.classList.toggle("on", on); wrapBox.classList.toggle("auto", on);
+    if (on) { hideHelp(); if (st.phase === "orbit") reset(); } else if (st.phase === "ready") setHold(false);
+  }
+  autoBtn.addEventListener("click", e => { e.stopPropagation(); setAuto(!st.auto); });
   const onDown = e => {
     if (e.target && e.target.tagName === "INPUT") return;
+    if (e.key === "p" || e.key === "P") { e.preventDefault(); setAuto(!st.auto); return; }
+    if (st.auto && (KEY[e.key] || e.key === " ")) setAuto(false);
     if (e.key === "f" || e.key === "F") { e.preventDefault(); toggleFs(); return; }
     if (e.key === "Escape" && fsHome) { fallbackOff(); return; }
     if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector(".boot")) return;
@@ -380,7 +455,7 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
   addEventListener("keydown", onDown); addEventListener("keyup", onUp); addEventListener("blur", onBlur);
   const cvs = renderer.domElement; cvs.style.touchAction = "none";
   let pd = null; const ray = new THREE.Raycaster(), ground = new THREE.Plane(new V(0, 1, 0), 0), hit = new V(), ndc = new THREE.Vector2();
-  cvs.addEventListener("pointerdown", e => { pd = { x: e.clientX, y: e.clientY, az: azT, drag: false }; cvs.setPointerCapture(e.pointerId); });
+  cvs.addEventListener("pointerdown", e => { if (st.auto) setAuto(false); pd = { x: e.clientX, y: e.clientY, az: azT, drag: false }; cvs.setPointerCapture(e.pointerId); });
   cvs.addEventListener("pointermove", e => { if (!pd) return; const dx = e.clientX - pd.x; if (!pd.drag && Math.hypot(dx, e.clientY - pd.y) > 6) pd.drag = true; if (pd.drag) azT = pd.az - dx * .008; });
   cvs.addEventListener("pointerup", e => {
     if (pd && !pd.drag && !st.busy && st.phase === "build") {
@@ -433,13 +508,22 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
     const rawDt = Math.min(.5, (now - last) / 1000), dt = Math.min(.05, rawDt); last = now; T += dt;
     for (let i = tweens.length - 1; i >= 0; i--) { const tw = tweens[i]; tw.t += dt; const k = Math.min(1, tw.t / tw.dur); tw.fn(k); if (k >= 1) { tweens.splice(i, 1); tw.res(); } }
 
+    if (st.auto && !st.busy) {
+      if (st.phase === "build") {
+        if (st.carry >= 0) { const z = zoneOf(st.carry); st.target = z.name === "bunker" ? z.c.clone().add(new V(.6, 0, 1.3)) : new V(st.pos.x, 0, st.pos.z).normalize().multiplyScalar(2.9); }
+        else st.target = hands[st.next].stand.clone();
+      } else if (st.phase === "ready" && !st.holding) setHold(true);
+    }
     mv.set(0, 0, 0);
     if (!st.busy && (st.phase === "build" || st.phase === "ready" || st.phase === "orbit")) {
       const f = (keys.has("U") ? 1 : 0) - (keys.has("D") ? 1 : 0), r = (keys.has("Rt") ? 1 : 0) - (keys.has("L") ? 1 : 0);
       if (f || r) { st.target = null; mv.set(-Math.sin(az), 0, -Math.cos(az)).multiplyScalar(f).addScaledVector(tmp.set(Math.cos(az), 0, -Math.sin(az)), r); }
       else if (st.target) { mv.subVectors(st.target, st.pos).setY(0); if (mv.length() < .1) { st.target = null; mv.set(0, 0, 0); } }
     }
-    if (mv.lengthSq() > 0) { mv.normalize().multiplyScalar(SPEED * (st.carry >= 0 && !has(3) ? .75 : 1) * (has(5) ? 1.3 : 1)); hideHelp(); }
+    const wantMove = mv.lengthSq() > 0;
+    st.pulse = wantMove ? st.pulse + dt * 1.9 : 0;
+    const thrust = wantMove ? Math.pow(Math.max(0, Math.sin(st.pulse * Math.PI * 2)), 2) : 0;
+    if (wantMove) { mv.normalize().multiplyScalar(SPEED * (st.carry >= 0 && !has(3) ? .75 : 1) * (has(5) ? 1.3 : 1) * (.55 + .9 * thrust)); if (!st.auto) hideHelp(); }
     st.vel.lerp(mv, 1 - Math.exp(-dt * (mv.lengthSq() > 0 ? 6.5 : 9)));
     const spd = st.vel.length(), moving = spd > .3;
     if (small && moving && st.phase === "build" && panelEl.classList.contains("open") && T - panelAt > 4) panelEl.classList.remove("open");
@@ -453,7 +537,12 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
     bGeo.attributes.position.needsUpdate = true;
     oct.position.copy(st.pos); oct.rotation.y = lerpAngle(oct.rotation.y, st.phase === "count" || st.phase === "launch" ? Math.atan2(-st.pos.x, -st.pos.z) : st.face, 1 - Math.exp(-dt * 8));
     O.setLook(0, st.phase === "launch" ? -.5 : 0);
-    O.anim(T, dt, Math.min(1.4, spd / SPEED * 1.2));
+    O.anim(T, dt, Math.min(1.4, spd / SPEED * 1.2), thrust);
+    // ink trail
+    if (spd > 2.2 && st.phase === "build") { inkAcc += dt; if (inkAcc > .09) { inkAcc = 0; const m = inks[inkHead++ % inks.length], back = st.vel.clone().normalize().multiplyScalar(-.9); m.position.set(st.pos.x + back.x + (Math.random() - .5) * .25, .03, st.pos.z + back.z + (Math.random() - .5) * .25); m.userData.life = 1; m.scale.setScalar(.5); } }
+    inks.forEach(m => { if (m.userData.life <= 0) return; m.userData.life = Math.max(0, m.userData.life - dt * .38); m.material.opacity = m.userData.life * .55; m.scale.setScalar(.5 + (1 - m.userData.life) * .9); });
+    craneUpdate(dt);
+    drones.forEach((d, k) => { d.position.lerp(droneT[k], 1 - Math.exp(-dt * 2.8)); d.position.y += Math.sin(T * 3 + k) * .004; d.userData.rotors.forEach(r => r.rotation.z += dt * 40); d.lookAt(st.mod ? st.mod.position : new V(0, d.position.y, 0)); });
     { const gg = goal(); O.setCompass(gg ? -(Math.atan2(gg.x - st.pos.x, gg.z - st.pos.z) - oct.rotation.y) : null); }
     const fuelLv = st.phase === "launch" || st.phase === "orbit" ? Math.max(0, 1 - st.ry / 45) : P.fuel.visible ? P.fuel1.scale.y : 0;
     O.setFuel(fuelLv); fuelEl.hidden = !has(7); if (has(7)) fuelEl.textContent = `⛽ ${Math.round(fuelLv * 100)}%`;
@@ -510,7 +599,8 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
       camera.position.lerp(tmp, 1 - Math.exp(-dt * 2.5));
       lv.lerp(new V(0, 3.2 + ry * 1.0, 0), 1 - Math.exp(-dt * 3));
     } else {
-      const el = st.shot ? st.shot.el : st.phase === "orbit" ? .55 : .95;
+      if (st.auto && !st.shot) azT += dt * .12;
+      const el = st.shot ? st.shot.el : st.phase === "orbit" ? .55 : st.auto ? .72 : .95;
       const dist = st.shot ? st.shot.dist : (small ? 19 : 15.5) + st.vel.length() * .45;
       lv.lerp(st.shot ? st.shot.tgt : new V(st.pos.x * .7, st.phase === "orbit" ? 4 : .8 + (st.next >= 3 ? 1.2 : 0), st.pos.z * .7), 1 - Math.exp(-dt * (st.shot ? 4 : 3)));
       camera.position.lerp(tmp.set(lv.x + Math.sin(az) * Math.cos(el) * dist, lv.y + Math.sin(el) * dist, lv.z + Math.cos(az) * Math.cos(el) * dist), 1 - Math.exp(-dt * 6));

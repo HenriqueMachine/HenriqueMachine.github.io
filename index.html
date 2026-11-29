@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Henrique Menezes · o humano dirige, o agente executa</title>
-<meta name="description" content="Henrique Menezes, founder e forward deployed engineer. Um case em forma de terminal: como eu entrego software com IA em produção, com um time de agentes.">
+<meta name="description" content="Henrique Menezes, founder e Applied AI Engineer. Um case em forma de terminal: como eu entrego software com IA em produção, com um time de agentes.">
 <meta name="theme-color" content="#050607">
 <link rel="icon" href="assets/polvo-16.svg" type="image/svg+xml">
 <meta property="og:title" content="Henrique Menezes · o humano dirige, o agente executa">
@@ -80,6 +80,11 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .letter li::before { content: "▸"; position: absolute; left: 0; color: var(--em); }
 .letter li b, .letter p b { font-weight: 700; }
 .letter .q { border-left: 2px solid var(--em); padding-left: 14px; margin: 1.2em 0; }
+.letter .ref { border-left: 2px solid var(--em); padding: 2px 0 2px 16px; margin: 1.2em 0 1.6em; max-width: 72ch; }
+.letter .ref .by { color: var(--muted); font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; }
+.letter .ref h3 { margin: .3em 0 .6em; } .letter .ref h3::before { content: "▶ "; color: var(--amber); }
+.letter .k { display: inline-block; min-width: 13ch; color: var(--faint); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+.letter li .muted { display: block; font-size: 13px; margin-top: 2px; }
 .muted { color: var(--muted); }
 pre.ascii { margin: .6em 0 1.2em; color: var(--em); text-shadow: var(--glow); font-size: 13px; line-height: 1.35; overflow-x: auto; }
 .premise { font: 800 clamp(24px, 3.4vw, 46px)/1.12 var(--mono); letter-spacing: -.03em; margin: .2em 0 .7em; }
@@ -185,6 +190,13 @@ kbd { border: 1px solid var(--line); padding: 0 5px; font: inherit; color: var(-
 .fg-step { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fg-step .n { color: var(--faint); margin-right: 4px; } .fg-step b { color: var(--em); font-weight: 500; } .fg-step b.h { color: var(--amber); }
 .fg-fuel, .fg-timer { flex: 0 0 auto; color: var(--em); white-space: nowrap; }
+.fg-lv { flex: 0 0 auto; color: var(--bg); background: var(--em); padding: 0 6px; font-weight: 700; font-size: 11.5px; }
+.fg-lv.up { animation: lvup .8s ease-out; }
+@keyframes lvup { 0% { transform: scale(1.6); box-shadow: 0 0 18px var(--em); } 100% { transform: scale(1); box-shadow: none; } }
+.fg-auto { flex: 0 0 auto; border: 1px solid var(--amber); color: var(--amber); padding: 0 8px; font-size: 12px; line-height: 1.5; white-space: nowrap; }
+.fg-auto.on { background: var(--amber); color: var(--bg); }
+.fg-wrap.auto .fg::after { content: "▶ assistindo · toque ou tecla para assumir"; position: absolute; left: 50%; top: 46px; transform: translateX(-50%); font-size: 11.5px; color: var(--amber); background: rgba(3,4,4,.8); border: 1px solid #e8743b66; padding: 2px 10px; pointer-events: none; white-space: nowrap; }
+.fg { position: relative; }
 .fg-fs { flex: 0 0 auto; border: 1px solid var(--line); color: var(--em); padding: 0 7px; font-size: 14px; line-height: 1.5; }
 .fg-fs:hover { border-color: var(--em); }
 .fg-check { position: absolute; left: 12px; top: 46px; z-index: 2; font-size: 11.5px; line-height: 1.55; color: var(--faint); background: rgba(3,4,4,.72); border: 1px solid var(--line); padding: 6px 10px; pointer-events: none; }
@@ -215,9 +227,15 @@ kbd { border: 1px solid var(--line); padding: 0 5px; font: inherit; color: var(-
 .fg-wrap.radar .fg-panel { width: min(430px, calc(100% - 180px)); }
 @media (max-width: 820px) {
   .fg { height: 64vh; min-height: 340px; }
-  .fg-top { gap: 8px; padding: 6px 8px; font-size: 11.5px; }
+  .fg-top { gap: 6px 8px; padding: 6px 8px; font-size: 11.5px; flex-wrap: wrap; }
+  .fg-step { order: 9; flex: 1 1 auto; }
+  .fg-fuel, .fg-timer { order: 10; }
+  .fg-fs { margin-left: auto; }
+  .fg-check { top: 66px; }
+  .fg-wrap.auto .fg::after { top: 70px; }
   .fg-dots i { width: 7px; height: 7px; } .fg-dots { gap: 3px; }
   .fg-timer .rec { display: none; }
+  .fg-auto { font-size: 11px; padding: 0 5px; }
   .fg-check { display: none; }
   .fg-help { white-space: normal; width: calc(100% - 40px); text-align: center; }
   .fg-panel { left: 8px; right: 8px; bottom: 8px; width: auto; font-size: 12.5px; }
@@ -293,7 +311,7 @@ kbd { border: 1px solid var(--line); padding: 0 5px; font: inherit; color: var(-
     <div class="titlebar"><span><span class="dot">●</span> <b>henrique@menezes</b>: ~/case</span><span><span class="orb" id="orb" hidden></span><span class="clock" id="clock">tty1 · são paulo</span></span></div>
     <div class="body">
       <aside class="side" aria-label="Capítulos">
-        <div class="who"><img src="assets/polvo-placa.svg" alt="O polvo, a marca de Henrique Menezes" width="52" height="52"><div><div class="n">HENRIQUE MENEZES</div><div class="r">founder · forward deployed engineer</div></div></div>
+        <div class="who"><img src="assets/polvo-placa.svg" alt="O polvo, a marca de Henrique Menezes" width="52" height="52"><div><div class="n">HENRIQUE MENEZES</div><div class="r">founder · applied AI engineer</div></div></div>
         <div class="sec">── capítulos</div>
         <ul class="toc" id="toc"></ul>
         <div class="agentbox"><b>●</b> agente online<br>o humano dirige.<br>o agente executa_<br><br>digite <code>/agente</code> e uma pergunta, ou <code>/lancar</code> para montar um foguete.</div>
@@ -352,7 +370,7 @@ const CH = [
    say: "Oi. Eu sou o agente. Quem dirige aqui é o Henrique: eu só executo. Pode navegar pelos capítulos ou digitar /agente e me perguntar.",
    file: "leia-me.txt",
    body: `<h2>Eu construo software com IA que roda no <em>mundo real.</em></h2>
-<p>Founder e forward deployed engineer, de São Paulo. Do problema à produção, com um time de agentes.</p>
+<p>Founder e Applied AI Engineer, de São Paulo. Do problema à produção, com um time de agentes.</p>
 <p class="muted">Isto é um case em forma de terminal. Navegue pelos capítulos com o teclado (<kbd>j</kbd>/<kbd>k</kbd>, <kbd>0-9</kbd>, <kbd>enter</kbd>), digite comandos embaixo (<kbd>/help</kbd>) ou siga as minhas sugestões. Quem preferir jogar: <kbd>/lancar</kbd>.</p>`,
    next: [["contexto", "começar pelo contexto"], ["premissa", "ir direto à premissa"], ["lancamento", "montar o foguete"]] },
  { id: "contexto", t: "contexto",
@@ -423,39 +441,48 @@ const CH = [
 <p>Começar menos para terminar mais: cada papel tem um limite de trabalho em andamento.</p>`,
    next: [["numeros", "mostrar os números"]] },
  { id: "numeros", t: "os números",
-   say: "O código é privado. Os números são reais, contados nos repositórios toda semana.",
+   say: "Um humano e um time de agentes. Os números são reais, contados nos repositórios toda semana.",
    file: "09-numeros.log",
-   body: `<h2>O que isso produz, <em>em volume.</em></h2><div class="gauges" id="gauges"><div class="muted">lendo engenharia.log…</div></div><p class="muted" id="gnote"></p>`,
+   body: `<h2>Um humano, um time de agentes. <em>O que isso entrega.</em></h2>
+<p>O que um founder quer saber de um time: quantas vezes ele põe coisa nova em produção, quanta mudança passa por semana e se existe rede de proteção. O código é privado; os números não.</p>
+<div class="gauges" id="gauges"><div class="muted">lendo numeros.log…</div></div><p class="muted" id="gnote"></p>
+<p class="muted">O que não está aqui, e por quê: quanto do código os agentes escreveram (os commits não marcam isso de forma confiável, então o número mentiria) e o tempo de um card até a produção (a medição começou agora; entra quando tiver semanas suficientes).</p>`,
    next: [["aprendi", "o que vocês aprenderam?"]] },
  { id: "aprendi", t: "o que aprendi", wide: true,
-   say: "Algumas regras só o uso ensinou. No fim, eu mostro como acho uma resposta sem ler o cofre inteiro.",
+   say: "O que vale para qualquer founder que constrói com agentes. No fim, eu mostro como acho uma resposta sem ler tudo.",
    file: "10-aprendi.txt",
-   body: `<h2>Decisões que só o uso <em>ensinou.</em></h2>
+   body: `<h2>Lições de founder que constrói <em>com agentes.</em></h2>
 <ul>
-<li><b>O PR é uma unidade ruim para prever.</b> O agente só abre o PR com o trabalho pronto, então ele parece instantâneo. Passei a medir o card.</li>
-<li><b>Uma otimização de 1% não paga uma perda de cobertura.</b> Medido, rodar só os módulos tocados economizava 1% e deixava testes de banco de fora. Ficou a suíte inteira.</li>
-<li><b>Uma máquina compartilhada precisa de dono e de prioridade.</b> Um job lento segurou a fila por horas. Hoje existe ordem fixa e limite de tempo.</li>
-<li><b>Teste instável escondido custa mais que teste quebrado.</b> Ele vai para a quarentena, com prazo e dono.</li>
-<li><b>A trava certa é pequena.</b> Travar tudo só ensina o time a contornar a trava.</li>
-</ul>
-<h3>Contexto é <em>orçamento.</em></h3>
-<p>O contexto de um agente é curto e caro. Quanto mais lixo entra, pior ele decide. Então o contexto é montado na hora, para cada tarefa:</p>
-<ul>
-<li><b>Ler pouco.</b> O agente começa pela busca, não pelo arquivo inteiro, e lê só o trecho que responde.</li>
-<li><b>MCP interno primeiro.</b> Um servidor local, nosso, responde ao agente: busca no cofre e no código, notas relacionadas, o quadro de cada papel, a fila da máquina, os PRs abertos, o estado do release.</li>
-<li><b>Uma conversa por unidade de trabalho.</b> Antes de trocar de tarefa, o agente atualiza a nota dele no cofre. A conversa nova começa por essa nota, limpa.</li>
-<li><b>A memória só guarda ponteiros.</b> O fato mora no cofre, com fonte. A memória do agente só diz onde ele está.</li>
+<li><b>Sua atenção é o recurso mais caro.</b> Ponha no começo (o quê e por quê) e no fim (o que pode quebrar). O meio é do time de agentes. <span class="muted">No FoodBot: o humano entra em 2 das 9 paradas de um card.</span></li>
+<li><b>Meça o card, não a tarefa.</b> Para um agente, a tarefa parece instantânea. O que importa é a mudança chegar à produção e ser conferida. <span class="muted">No FoodBot: ninguém estima em dias; a vazão real alimenta uma previsão com 85% de chance.</span></li>
+<li><b>Trave só o que não tem volta.</b> Produção, a branch principal, segredos, o banco. Travar tudo só ensina o time a contornar a trava. <span class="muted">No FoodBot: quatro travas duras; o resto é revisão.</span></li>
+<li><b>Ninguém aprova o próprio trabalho.</b> Nem agente, nem humano. Quem revisa não escreveu, e aprova o commit exato. <span class="muted">No FoodBot: todo PR passa por outro revisor antes de entrar.</span></li>
+<li><b>Um fato sem fonte não é fato.</b> Agente sem memória inventa. A memória do time precisa apontar para a prova. <span class="muted">No FoodBot: um cofre de notas em texto, cada afirmação ligada a um commit, um PR ou uma consulta.</span></li>
+<li><b>Contexto é orçamento.</b> Quanto mais o agente lê, pior ele decide. Monte o contexto na hora, pela busca, e comece cada tarefa limpa. <span class="muted">No FoodBot: um servidor MCP interno responde a busca; uma conversa por unidade de trabalho.</span></li>
+<li><b>Proteção não se troca por 1%.</b> Desconfie de otimização pequena que tira uma rede de segurança. <span class="muted">No FoodBot: rodar só os testes tocados economizava 1% e deixava testes de banco de fora. Ficou a suíte inteira.</span></li>
+<li><b>IA nova só entra com ganho medido.</b> O que está na moda não é argumento. <span class="muted">No FoodBot: embeddings e um classificador ONNX saíram depois que o laboratório não viu ganho.</span></li>
 </ul>
 <h3>RAG <em>sem vetor.</em></h3>
-<p>Testamos o caminho da moda: embeddings (e5, MiniLM) com pgvector e um classificador ONNX rodando no servidor. Medido no laboratório, não trouxe ganho que pagasse o peso. Saiu tudo.</p>
+<p>A última lição, na prática. Testamos o caminho da moda: embeddings (e5, MiniLM) com pgvector e um classificador ONNX rodando no servidor. Medido no laboratório, não trouxe ganho que pagasse o peso. Saiu tudo.</p>
 <p>Hoje a busca é texto puro e determinística: um índice FTS5 com ranking BM25 sobre o cofre, a documentação e os símbolos do código, com peso extra para o cofre, e um grafo do código montado com tree-sitter. Roda local, sem chamada externa. Um modelo só volta quando o laboratório medir ganho.</p>
 <div class="gx" id="gx"><div class="gx-term" id="gxt"></div><svg id="gxg" viewBox="0 0 440 320" role="img" aria-label="Grafo de busca: o caminho de uma pergunta até a resposta"></svg></div>
 <div class="gx-foot"><span id="gxs">exemplo ilustrativo de uma busca real do time</span><button type="button" id="gxr">↻ rodar de novo</button></div>
 <p class="muted">Ainda aprendo onde o agente erra com confiança, e onde a minha atenção faz falta.</p>`,
+   next: [["influencias", "de onde vieram essas ideias?"], ["faco", "e o que ele faz por você?"]] },
+ { id: "influencias", t: "influências",
+   say: "Duas falas mudaram como ele monta o time. Ele copiou a ideia e adaptou.",
+   file: "11-influencias.txt",
+   body: `<h2>De onde vieram <em>as ideias.</em></h2>
+<div class="ref"><div class="by">Lydia Hallie · Anthropic</div><h3><a href="https://www.youtube.com/watch?v=vlfCjWuv4es" target="_blank" rel="noopener">Rethinking Claude Code Best Practices</a></h3>
+<p><span class="k">a ideia</span>Escreva regra fixa só para o que não tem volta, e confie no modelo para o resto.</p>
+<p><span class="k">o que eu fiz</span>Quatro travas duras: a branch principal, o deploy, os segredos e as escritas em produção. O resto fica em contratos curtos e em revisão.</p></div>
+<div class="ref"><div class="by">Matt Pocock · AI Hero</div><h3><a href="https://www.youtube.com/watch?v=-QFHIoCo-Ko" target="_blank" rel="noopener">Full Walkthrough: Workflow for AI Coding</a></h3>
+<p><span class="k">a ideia</span>Alinhe com o humano primeiro, corte o trabalho em fatias verticais, deixe o agente construir e mantenha o retorno curto.</p>
+<p><span class="k">o que eu fiz</span>Todo plano começa com uma rodada de perguntas, todo card lista o que bloqueia e quem é dono de cada elo, e os testes vêm primeiro.</p></div>`,
    next: [["faco", "e o que ele faz por você?"]] },
  { id: "faco", t: "o que eu faço",
    say: "Se você tem um problema real, ele vai até onde o problema acontece. E me leva junto.",
-   file: "11-contato.txt",
+   file: "12-contato.txt",
    body: `<h2>Eu vou até onde o problema <em>acontece.</em></h2>
 <ul>
 <li><b>Automatizar uma operação com IA:</b> do processo manual ao fluxo que roda sozinho, com travas onde o erro custa caro.</li>
@@ -463,7 +490,7 @@ const CH = [
 <li><b>Construir do zero até a produção:</b> um produto real, medido e conferido, não uma demo.</li>
 </ul>
 <p>— Henrique Menezes</p>`,
-   links: [[LINKEDIN, "falar no linkedin", true], ["https://www.instagram.com/_astronauta0/", "@_astronauta0"], ["https://github.com/HenriqueMachine", "github"]],
+   links: [[LINKEDIN, "falar no linkedin", true], ["https://github.com/HenriqueMachine", "github"]],
    next: [["inicio", "voltar ao início"]] },
 ];
 const chIndex = id => CH.findIndex(c => c.id === id);
@@ -482,9 +509,9 @@ CH.forEach((c, i) => {
 
 /* ---------- numbers ---------- */
 function gaugesHTML(m) {
-  const rows = [["commits desde mar/26", m.commits_total, 8000], ["commits na semana", m.commits_week, 1000],
-    ["PRs mesclados", m.prs_total, 3000], ["PRs na semana", m.prs_week, 500],
-    ["arquivos de teste", m.test_files, 2500], ["migrações de banco", m.migrations, 300]];
+  const rows = [["releases em produção", m.releases_total || 0, 60], ["releases por semana", Math.round((m.releases_28d || 0) / 4 * 10) / 10, 10],
+    ["mudanças na semana", m.prs_week, 500], ["testes automatizados", m.test_files, 2500],
+    ["commits desde mar/26", m.commits_total, 8000], ["humanos no time", 1, 1]];
   return rows.map(([l, v, max]) => {
     const n = Math.max(1, Math.min(28, Math.round(28 * v / max)));
     return `<div class="g"><span>${l}</span><span class="bar">${"█".repeat(n)}<span>${"░".repeat(28 - n)}</span></span><span class="v">${fmt(v)}</span></div>`;
@@ -494,7 +521,7 @@ function setPrWeek() { const pw = main.querySelector("[data-prweek]"); if (pw &&
 function fillGauges() {
   const g = document.getElementById("gauges"); if (!g || !metrics) return;
   g.innerHTML = gaugesHTML(metrics);
-  document.getElementById("gnote").textContent = `atualizado em ${metrics.updated.split("-").reverse().join("/")} · semana ${metrics.week_iso} · ${fmt(metrics.kotlin_files)} arquivos Kotlin · ${fmt(metrics.dart_files)} Dart`;
+  document.getElementById("gnote").textContent = `atualizado em ${metrics.updated.split("-").reverse().join("/")} · semana ${metrics.week_iso} · releases contados desde ${(metrics.first_release || "").split("-").reverse().join("/")} · ${fmt(metrics.releases_28d || 0)} nas últimas 4 semanas`;
 }
 fetch("metrics.json", { cache: "no-store" }).then(r => r.json()).then(m => { metrics = m; fillGauges(); setPrWeek(); })
   .catch(() => { const g = document.getElementById("gauges"); if (g) g.innerHTML = '<div class="muted">os números não carregaram agora.</div>'; });
@@ -693,7 +720,7 @@ function mountGraph(my) {
 
 /* ---------- the octopus answers (scripted, from the case only) ---------- */
 const KB = [
-  { k: ["henrique", "quem e voce", "dono", "fundador", "founder"], a: "O Henrique é founder e forward deployed engineer, de São Paulo. Ele decide o quê e o porquê, e revisa pelo risco. Eu e o resto do time executamos.", to: "inicio" },
+  { k: ["henrique", "quem e voce", "dono", "fundador", "founder"], a: "O Henrique é founder e Applied AI Engineer, de São Paulo. Ele decide o quê e o porquê, e revisa pelo risco. Eu e o resto do time executamos.", to: "inicio" },
   { k: ["polvo", "agente", "voce", "ia", "modelo"], a: "Sou o guia deste case. Aqui eu respondo só com o que o Henrique escreveu: sem modelo, sem inventar. Lá dentro, o time é de agentes de IA, cada um com um papel.", to: "sistema" },
   { k: ["time", "papeis", "papel", "agentes", "equipe"], a: "Papéis, não pessoas: produto transforma pedido em card, o líder técnico decide o como, executores escrevem teste primeiro, revisores aprovam o commit exato, e a entrega cuida do caminho até a produção.", to: "sistema" },
   { k: ["fluxo", "card", "caminho", "processo", "etapa"], a: "Um card passa por nove paradas: humano, produto, líder técnico, executores, revisão, trem, o sim do humano, produção e conferência. Quer ver andando? /fluxo. Quer montar o foguete você mesmo? /lancar.", to: "agentes" },
@@ -708,6 +735,7 @@ const KB = [
   { k: ["numero", "numeros", "metricas", "commits", "volume"], a: "Os números são reais e contados toda semana nos repositórios: commits, PRs mesclados, arquivos de teste e migrações. Estão no capítulo dos números.", to: "numeros" },
   { k: ["stack", "kotlin", "flutter", "dart", "linguagem", "tecnologia"], a: "O backend é em Kotlin e o app em Flutter (Dart). Os totais de arquivos estão nos números.", to: "numeros" },
   { k: ["contratar", "trabalho", "contato", "servico", "consultoria", "projeto", "falar", "linkedin", "contratar voce"], a: "Ele vai até onde o problema acontece: automatizar uma operação com IA, levar um time de agentes para dentro do seu produto, ou construir do zero até a produção. O caminho mais curto é o LinkedIn: /contato.", to: "faco" },
+  { k: ["referencia", "referencias", "influencia", "influencias", "pocock", "lydia", "video", "videos", "inspiracao"], a: "Duas falas: Lydia Hallie (Anthropic), sobre travar só o que não tem volta, e Matt Pocock (AI Hero), sobre alinhar primeiro, fatias verticais e retorno curto. O capítulo de influências mostra o que ele fez com cada uma.", to: "influencias" },
   { k: ["aprendeu", "aprendi", "licao", "licoes", "erro", "errou"], a: "O PR é uma unidade ruim para prever, 1% de ganho não paga perda de cobertura, máquina compartilhada precisa de dono e prioridade, e a trava certa é pequena.", to: "aprendi" },
 ];
 const norm = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
@@ -732,7 +760,7 @@ function openCh(a) { const i = findCh(a); if (i < 0) { print("e", `cat: ${esc(a 
 const HELP = [
   ["/agente &lt;pergunta&gt;", "perguntar ao polvo (ex.: /agente como vocês fazem deploy?)"],
   ["/lancar", "montar e lançar um foguete, em 3D"], ["/fluxo", "ver um card atravessar o time"],
-  ["/grafo", "a busca, salto por salto"], ["/memoria", "o cofre"], ["/contato", "falar com o Henrique"],
+  ["/grafo", "a busca, salto por salto"], ["/memoria", "o cofre"], ["/referencias", "as falas que inspiraram o time"], ["/contato", "falar com o Henrique"],
   ["ls · cat &lt;n|nome&gt;", "listar e abrir capítulos (cd também)"], ["next · prev", "andar"],
   ["boot · clear · whoami", "o de sempre"],
 ];
@@ -746,7 +774,7 @@ const CMD = {
   lancamento: () => CMD.lancar(), foguete: () => CMD.lancar(), forja: () => CMD.lancar(), jogar: () => CMD.lancar(), cidade: () => CMD.lancar(), jogo: () => CMD.lancar(),
   orbita: () => { const t = orbitSince(); print(t ? "o" : "m", t ? `1 task em órbita há ${fmtDur(Date.now() - t)}.` : "nada em órbita ainda. /lancar"); },
   grafo: () => { go(chIndex("aprendi"), { focus: false }); setTimeout(() => { const g = document.getElementById("gx"); if (g) g.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" }); }, 400); },
-  busca: () => CMD.grafo(), memoria: () => go(chIndex("memoria"), { focus: false }), numeros: () => go(chIndex("numeros"), { focus: false }),
+  busca: () => CMD.grafo(), referencias: () => go(chIndex("influencias"), { focus: false }), influencias: () => CMD.referencias(), refs: () => CMD.referencias(), memoria: () => go(chIndex("memoria"), { focus: false }), numeros: () => go(chIndex("numeros"), { focus: false }),
   contato: () => { go(chIndex("faco"), { focus: false }); print("o", `linkedin → <a href="${LINKEDIN}" rel="noopener">${LINKEDIN.replace("https://www.", "")}</a>`); },
   agente: q => {
     if (!q) { print("a", `pergunte o que quiser sobre o case. Por exemplo: ${["como vocês fazem deploy?", "por que não usam embeddings?", "quem revisa o código?", "como vocês estimam?"].map(s => `<button type="button" data-ask="${s}">${s}</button>`).join(" · ")}`); return; }

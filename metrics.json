@@ -2,12 +2,15 @@
   "updated": "2026-11-28",
   "week_iso": "2026-W48",
   "since": "2026-03-01",
-  "commits_total": 6860,
-  "commits_week": 639,
-  "prs_total": 2437,
-  "prs_week": 326,
+  "commits_total": 6874,
+  "commits_week": 653,
+  "prs_total": 2444,
+  "prs_week": 333,
   "test_files": 2007,
   "migrations": 213,
   "kotlin_files": 3420,
-  "dart_files": 1869
+  "dart_files": 1869,
+  "releases_total": 36,
+  "releases_28d": 32,
+  "first_release": "2026-10-22"
 }
