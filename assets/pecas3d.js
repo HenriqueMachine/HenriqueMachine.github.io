@@ -247,3 +247,84 @@ export function buildRocket(K) {
   API.reset();
   return API;
 }
+
+/* ---------------- real launch-site tools (what each hand gives the octopus; about .5 units) ---------------- */
+export const TOOLS = [
+  { t: "bússola", power: "liga as setas do caminho até o próximo alvo" },
+  { t: "prancheta de checklist", power: "abre o checklist das 9 etapas" },
+  { t: "paquímetro", power: "o encaixe na plataforma fica exato: pega de mais longe e instala mais rápido" },
+  { t: "chave de torque", power: "você carrega o módulo sem perder velocidade" },
+  { t: "boroscópio", power: "mostra no holograma onde o próximo módulo encaixa" },
+  { t: "rádio do comboio", power: "o comboio abre caminho: você anda 30% mais rápido" },
+  { t: "chave de lançamento", power: "libera a ignição no fim" },
+  { t: "medidor de combustível", power: "mostra o tanque no painel" },
+  { t: "radar de rastreio", power: "liga o mini-mapa e a telemetria do voo" },
+];
+export function buildTool(i, K) {
+  const g = new THREE.Group(); let anim = () => {};
+  if (i === 0) { // compass: the direction
+    g.add(K.wire(new THREE.CylinderGeometry(.22, .22, .06, 24), AMB));
+    const rim = K.glow(new THREE.TorusGeometry(.22, .014, 4, 32), 0xffd2a8); rim.rotation.x = Math.PI / 2; rim.position.y = .035; g.add(rim);
+    for (let k = 0; k < 4; k++) { const m = K.glow(new THREE.BoxGeometry(.02, .01, .07), 0xffd2a8); const a = k * Math.PI / 2; m.position.set(Math.sin(a) * .16, .04, Math.cos(a) * .16); m.rotation.y = a; g.add(m); }
+    const needle = new THREE.Group(); needle.position.y = .05; g.add(needle);
+    const n1 = K.glow(new THREE.ConeGeometry(.03, .16, 4), AMB); n1.rotation.x = Math.PI / 2; n1.position.z = .08; needle.add(n1);
+    const n2 = K.glow(new THREE.ConeGeometry(.03, .14, 4), 0xd6fff1); n2.rotation.x = -Math.PI / 2; n2.position.z = -.07; needle.add(n2);
+    const ring = K.glow(new THREE.TorusGeometry(.05, .012, 4, 16), 0xffd2a8); ring.position.set(0, .03, -.24); g.add(ring);
+    g.userData.needle = needle;
+    anim = (t, k, ang) => { needle.rotation.y = ang != null ? ang : Math.sin(t * .7) * .6; };
+  }
+  if (i === 1) { const c = buildSymbol(1, K, EM); c.scale.setScalar(.5); g.add(c); anim = c.userData.anim; }
+  if (i === 2) { // caliper: the measure of the plan
+    const beam = K.wire(new THREE.BoxGeometry(.62, .05, .02), EM); g.add(beam);
+    const fixed = K.wire(new THREE.BoxGeometry(.035, .2, .02), EM); fixed.position.set(-.29, -.1, 0); g.add(fixed);
+    const slide = new THREE.Group(); const sj = K.wire(new THREE.BoxGeometry(.035, .18, .022), 0xbfffe9); sj.position.y = -.09; const sb = K.wire(new THREE.BoxGeometry(.1, .07, .03), 0xbfffe9); slide.add(sj, sb); g.add(slide);
+    for (let k = 0; k < 12; k++) { const tk = K.glow(new THREE.BoxGeometry(.004, k % 4 ? .018 : .03, .022), 0x7fe8c8); tk.position.set(-.25 + k * .045, .02, .006); g.add(tk); }
+    const rod = K.rod(new V(.31, 0, 0), new V(.42, 0, 0), .006, EM); g.add(rod);
+    anim = (t, k) => { slide.position.x = -.18 + (Math.sin(t * (1 + k * 4)) * .5 + .5) * .3; };
+  }
+  if (i === 3) { // torque wrench: to the spec
+    g.add(K.rod(new V(-.32, 0, 0), new V(.22, 0, 0), .02, EM));
+    const grip = K.wire(new THREE.CylinderGeometry(.035, .035, .16, 8), EM); grip.rotation.z = Math.PI / 2; grip.position.x = -.27; g.add(grip);
+    const head = K.wire(new THREE.CylinderGeometry(.06, .06, .05, 12), EM); head.position.x = .26; g.add(head);
+    const drive = K.glow(new THREE.BoxGeometry(.04, .07, .04), 0xbfffe9); drive.position.set(.26, -.05, 0); g.add(drive);
+    const dial = K.glow(new THREE.TorusGeometry(.045, .01, 4, 20), AMB); dial.position.set(-.05, .045, 0); dial.rotation.x = Math.PI / 2; g.add(dial);
+    const mark = K.glow(new THREE.BoxGeometry(.04, .006, .006), 0xffd2a8); mark.position.set(-.05, .05, 0); g.add(mark);
+    anim = (t, k) => { mark.rotation.y = Math.sin(t * (1 + k * 5)) * 1.2; };
+  }
+  if (i === 4) { // borescope: the inspection camera
+    const body = K.wire(new THREE.BoxGeometry(.16, .22, .05), EM); body.position.y = .05; g.add(body);
+    const scr = K.glow(new THREE.PlaneGeometry(.12, .1), 0x9affdc, .5); scr.position.set(0, .08, .027); g.add(scr);
+    const pts = []; for (let k = 0; k <= 24; k++) { const a = k / 24 * Math.PI * 3; pts.push(new V(Math.cos(a) * .12 + .1, -.06 - k * .008, Math.sin(a) * .12)); }
+    g.add(K.tube(pts, .01, 0x1a8f6b));
+    const tip = K.glow(new THREE.SphereGeometry(.022, 8, 6), 0xd6fff1); tip.position.copy(pts[pts.length - 1]); g.add(tip);
+    anim = (t, k) => { scr.material.opacity = .35 + Math.abs(Math.sin(t * 3)) * .3 + k * .3; tip.scale.setScalar(1 + Math.sin(t * 6) * .3); };
+  }
+  if (i === 5) { // convoy radio
+    g.add(K.wire(new THREE.BoxGeometry(.1, .24, .055), EM));
+    const ant = K.rod(new V(.03, .12, 0), new V(.03, .3, 0), .008, EM); g.add(ant);
+    const led = K.glow(new THREE.SphereGeometry(.014, 6, 4), AMB); led.position.set(-.03, .1, .03); g.add(led);
+    for (let k = 0; k < 4; k++) { const s = K.glow(new THREE.BoxGeometry(.06, .006, .006), 0x7fe8c8); s.position.set(0, -.04 - k * .022, .03); g.add(s); }
+    anim = (t, k) => { led.visible = Math.sin(t * (4 + k * 8)) > 0; };
+  }
+  if (i === 6) { const kk = buildSymbol(6, K, AMB); kk.scale.setScalar(.55); g.add(kk); anim = kk.userData.anim; }
+  if (i === 7) { // fuel gauge
+    g.add(K.wire(new THREE.CylinderGeometry(.15, .15, .04, 20), EM));
+    const face = new THREE.Group(); face.rotation.x = Math.PI / 2; face.position.y = .025; g.add(face);
+    const arcG = K.glow(new THREE.TorusGeometry(.11, .012, 4, 20, Math.PI * .9), EM); arcG.rotation.z = Math.PI * .55; face.add(arcG);
+    const arcA = K.glow(new THREE.TorusGeometry(.11, .012, 4, 10, Math.PI * .35), AMB); arcA.rotation.z = Math.PI * .2; face.add(arcA);
+    const needle = K.glow(new THREE.BoxGeometry(.1, .01, .01), 0xd6fff1); needle.geometry.translate(.05, 0, 0); face.add(needle);
+    const stub = K.rod(new V(0, -.02, -.15), new V(0, -.02, -.24), .02, EM); g.add(stub);
+    anim = (t, k, level) => { needle.rotation.z = Math.PI * (1.45 - (level != null ? level : .6 + Math.sin(t) * .2) * 1.25); };
+  }
+  if (i === 8) { // tracking radar
+    const base = K.wire(new THREE.CylinderGeometry(.08, .12, .08, 8), EM); base.position.y = -.12; g.add(base);
+    const turn = new THREE.Group(); g.add(turn);
+    for (const x of [-.09, .09]) turn.add(K.rod(new V(x, -.08, 0), new V(x, .06, 0), .012, EM));
+    const pts = []; for (let r = 0; r <= .22; r += .022) pts.push([r, r * r * 1.6]);
+    const dish = new THREE.Group(); dish.add(K.wire(K.lathe(pts, 14), 0xbfffe9, .9, false, 25)); dish.add(K.glow(K.lathe(pts, 14), EM, .1));
+    dish.add(K.rod(new V(0, 0, 0), new V(0, .16, 0), .006, EM)); const f = K.glow(new THREE.SphereGeometry(.02, 6, 4), 0xd6fff1); f.position.y = .17; dish.add(f);
+    dish.position.y = .06; dish.rotation.x = -.7; turn.add(dish);
+    anim = (t, k) => { turn.rotation.y = t * (.6 + k * 3); };
+  }
+  g.userData.anim = anim; return g;
+}

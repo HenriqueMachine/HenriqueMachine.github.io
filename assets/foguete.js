@@ -6,22 +6,23 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { buildOctopus, GEAR, gearSave } from "./polvo3d.js";
-import { makeKit, buildSymbol, buildModule, buildRocket, MODULES } from "./pecas3d.js";
+import { makeKit, buildTool, buildModule, buildRocket, MODULES, TOOLS } from "./pecas3d.js";
 
 const V = THREE.Vector3;
 const EM = 0x1fbf8f, AMB = 0xe8743b, INK = 0x050607, DIM = 0x123d31, MID = 0x1a7a5d;
 const R = 8.5, N = 9, SPEED = 4.6;
 
-const ACT = [
-  "O humano entrega a missão: o que lançar e por quê.",
-  "O produto desenha a planta: o problema com o dado que prova, o aceite, os testes, as áreas e um dono.",
-  "O líder técnico monta a estrutura: o como, os tickets e o que bloqueia o quê.",
-  "Os executores constroem motores e tanques, teste primeiro, cada um na sua bancada isolada.",
-  "A revisão inspeciona o commit exato e libera o escudo. Ninguém aprova a própria peça.",
-  "O trem acopla os estágios: o que foi aprovado sobe junto, com uma verificação inteira por lote.",
-  "O humano olha o que pode quebrar e entrega a chave. Uma janela por dia.",
-  "A produção abastece o foguete: tudo no lugar, com a novidade ainda desligada.",
-  "A conferência faz o check final, só do que mudou. Tudo verde.",
+// each hand: what it does in the real team, and what its module is in the rocket (the tool is TOOLS[i])
+const CARD = [
+  { time: "Você decide o quê e por quê. É uma das duas vezes em que a atenção humana entra.", rocket: "A missão: o emblema que diz o que vai subir, e por quê." },
+  { time: "Transforma o pedido num card: o problema com o dado que prova, o aceite, os testes e um dono.", rocket: "A planta: o holograma do foguete inteiro, antes da primeira peça." },
+  { time: "Decide o como: quebra o card em tickets e diz o que bloqueia o quê.", rocket: "A estrutura: o esqueleto onde cada peça vai encaixar." },
+  { time: "Escrevem o código, teste primeiro, cada um na sua cópia isolada do repositório.", rocket: "Motores e tanques: o corpo que vai subir." },
+  { time: "Aprova o commit exato. Ninguém aprova o próprio código.", rocket: "O escudo térmico: só sobe o que foi inspecionado." },
+  { time: "O que foi aprovado viaja junto, com uma verificação inteira por lote.", rocket: "O acoplamento: os estágios sobem juntos, travados." },
+  { time: "Você lê o que pode quebrar e dá o sim. Uma janela por dia para subir.", rocket: "A chave de ignição. Ela fica no bunker, com o cofre." },
+  { time: "Sobe para produção com a novidade desligada até estar pronta.", rocket: "O abastecimento: tudo no lugar, motor ainda desligado." },
+  { time: "Alguém confere em produção só o que mudou.", rocket: "O check final: as 9 luzes da torre acesas." },
 ];
 const ease = k => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
 const lerpAngle = (a, b, k) => { const d = ((b - a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; return a + d * k; };
@@ -40,12 +41,18 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
   }
   const pad = i => String(i).padStart(2, "0");
   root.innerHTML = `<div class="fg-wrap"><div class="fg" id="fg"></div>
-    <div class="fg-hud" id="fghud"></div><div class="fg-help">wasd/setas andar · clique para ir · arraste para girar · R recomeça</div>
-    <div class="fg-labels" id="fglab"></div><div class="fg-count" id="fgcount"></div><div class="fg-panel" id="fgpanel"></div>
-    <button type="button" class="fg-fs" title="tela cheia (F)" aria-label="tela cheia">⛶</button><div class="fg-timer" id="fgtimer"></div>
-    <div class="fg-edge" id="fgedge"></div><div class="fg-mission" id="fgmission"></div><canvas class="fg-mini" id="fgmini" width="300" height="300"></canvas></div>`;
+    <div class="fg-top"><span class="fg-dots" id="fgdots"></span><span class="fg-step" id="fghud"></span><span class="fg-fuel" id="fgfuel"></span><span class="fg-timer" id="fgtimer"></span><button type="button" class="fg-fs" title="tela cheia (F)" aria-label="tela cheia">⛶</button></div>
+    <div class="fg-check" id="fgcheck"></div><div class="fg-help" id="fghelp">wasd/setas: andar · clique ou toque: ir · arraste: girar · R: recomeça · F: tela cheia</div>
+    <div class="fg-labels" id="fglab"></div><div class="fg-count" id="fgcount"></div><div class="fg-edge" id="fgedge"></div><canvas class="fg-mini" id="fgmini" width="300" height="300"></canvas>
+    <div class="fg-panel open" id="fgpanel"><button type="button" class="fg-ph" id="fgph"><span id="fgpt"></span><span class="chev">▾</span></button><div class="fg-pb" id="fgpb"></div></div></div>`;
   const wrap = root.querySelector("#fg"), hud = root.querySelector("#fghud"), panelEl = root.querySelector("#fgpanel"), labLayer = root.querySelector("#fglab"), countEl = root.querySelector("#fgcount");
-  const wrapBox = root.querySelector(".fg-wrap"), timerEl = root.querySelector("#fgtimer"), edgeEl = root.querySelector("#fgedge"), missionEl = root.querySelector("#fgmission"), mini = root.querySelector("#fgmini");
+  const wrapBox = root.querySelector(".fg-wrap"), timerEl = root.querySelector("#fgtimer"), edgeEl = root.querySelector("#fgedge"), mini = root.querySelector("#fgmini");
+  const dotsEl = root.querySelector("#fgdots"), fuelEl = root.querySelector("#fgfuel"), checkEl = root.querySelector("#fgcheck"), helpEl = root.querySelector("#fghelp"), pbEl = root.querySelector("#fgpb"), ptEl = root.querySelector("#fgpt");
+  root.querySelector("#fgph").addEventListener("click", () => panelEl.classList.toggle("open"));
+  let helpSeen = false; try { helpSeen = localStorage.getItem("hm_help") === "1"; } catch (e) {}
+  if (helpSeen) helpEl.hidden = true;
+  const hideHelp = () => { if (helpEl.hidden) return; helpEl.classList.add("out"); setTimeout(() => { helpEl.hidden = true; }, 600); try { localStorage.setItem("hm_help", "1"); } catch (e) {} };
+  setTimeout(hideHelp, 9000);
   const fmtT = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${(s % 60).toFixed(1).padStart(4, "0")}`;
   const bestGet = () => { try { return Number(localStorage.getItem("hm_best") || 0); } catch (e) { return 0; } };
   const small = matchMedia("(max-width: 820px)").matches;
@@ -60,7 +67,7 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
   const K = makeKit(), soft = softTexture();
 
   /* ---------- world ---------- */
-  const grid = new THREE.GridHelper(80, 80, 0x0f3a2e, 0x0a1f19); grid.material.transparent = true; grid.material.opacity = .35; scene.add(grid);
+  const grid = new THREE.GridHelper(80, 80, 0x0f3a2e, 0x0a1f19); grid.material.transparent = true; grid.material.opacity = .16; scene.add(grid);
   const starN = 700, sp = new Float32Array(starN * 3);
   for (let i = 0; i < starN; i++) { const u = Math.random() * .9 + .1, a = Math.random() * Math.PI * 2, r = 120; sp[i * 3] = Math.cos(a) * Math.sqrt(1 - u * u) * r; sp[i * 3 + 1] = u * r; sp[i * 3 + 2] = Math.sin(a) * Math.sqrt(1 - u * u) * r; }
   const sg = new THREE.BufferGeometry(); sg.setAttribute("position", new THREE.BufferAttribute(sp, 3));
@@ -91,7 +98,7 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
     const armR = new THREE.Group(); armR.position.set(.42, .92, 0); const ar = K.wire(armGeo, col); ar.position.y = -.27; armR.add(ar);
     if (i === 3) { const h1 = K.wire(new THREE.CylinderGeometry(.025, .025, .45, 5), col); h1.position.set(0, -.55, .18); h1.rotation.x = Math.PI / 2; const h2 = K.wire(new THREE.BoxGeometry(.16, .14, .24), AMB); h2.position.set(0, -.55, .42); armR.add(h1, h2); }
     agent.add(armL, armR);
-    const sym = buildSymbol(i, K, col); sym.scale.setScalar(.62); sym.position.set(1.25, 1.15, 0); g.add(sym);
+    const sym = buildTool(i, K); sym.scale.setScalar(1.25); sym.position.set(1.25, 1.2, 0); g.add(sym);
     const toC = pos.clone().multiplyScalar(-1).normalize();
     const lab = document.createElement("div"); lab.className = "fg-lab" + (f.h ? " h" : ""); labLayer.appendChild(lab);
     return { i, f, col, pos, g, agent, head, armR, ring, sym, lab, active: 0,
@@ -105,13 +112,15 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
   const O = buildOctopus(); const oct = O.group; oct.scale.setScalar(1.3); scene.add(oct);
   const shadow = new THREE.Mesh(new THREE.CircleGeometry(1, 28), new THREE.MeshBasicMaterial({ map: soft, color: EM, transparent: true, opacity: .22, depthWrite: false, blending: THREE.AdditiveBlending }));
   shadow.rotation.x = -Math.PI / 2; shadow.position.y = .04; scene.add(shadow);
-  const BN = 48, bPos = new Float32Array(BN * 3); for (let i = 0; i < BN; i++) bPos[i * 3 + 1] = -50;
+  const BN = 48, bPos = new Float32Array(BN * 3); for (let i = 0; i < BN; i++) bPos[i * 3 + 1] = -9999;
   const bGeo = new THREE.BufferGeometry(); bGeo.setAttribute("position", new THREE.BufferAttribute(bPos, 3));
   const bubbles = new THREE.Points(bGeo, new THREE.PointsMaterial({ size: .13, map: soft, color: 0x9affdc, transparent: true, opacity: .75, depthWrite: false, blending: THREE.AdditiveBlending })); bubbles.frustumCulled = false; scene.add(bubbles);
   let bHead = 0, bAcc = 0;
   const chevShape = new THREE.Shape(); chevShape.moveTo(-.3, -.05); chevShape.lineTo(0, .25); chevShape.lineTo(.3, -.05); chevShape.lineTo(.17, -.05); chevShape.lineTo(0, .12); chevShape.lineTo(-.17, -.05); chevShape.closePath();
   const chevGeo = new THREE.ShapeGeometry(chevShape);
   const chevrons = [0, 1, 2, 3].map(() => { const g = new THREE.Group(); const m = new THREE.Mesh(chevGeo, new THREE.MeshBasicMaterial({ color: EM, transparent: true, opacity: .5, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; g.add(m); g.userData.m = m; scene.add(g); return g; });
+
+  const slot = new THREE.Mesh(new THREE.RingGeometry(.45, .55, 32), new THREE.MeshBasicMaterial({ color: 0xbfffe9, transparent: true, opacity: .8, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); slot.visible = false; scene.add(slot);
 
   /* ---------- effects ---------- */
   const SPN = 90, spPos = new Float32Array(SPN * 3), spVel = new Float32Array(SPN * 3);
@@ -124,7 +133,7 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
     spGeo.attributes.position.needsUpdate = true; spLife = 1;
   }
   const SMN = 220, smPos = new Float32Array(SMN * 3), smVel = new Float32Array(SMN * 3); let smHead = 0;
-  for (let i = 0; i < SMN; i++) smPos[i * 3 + 1] = -50;
+  for (let i = 0; i < SMN; i++) smPos[i * 3 + 1] = -9999;
   const smGeo = new THREE.BufferGeometry(); smGeo.setAttribute("position", new THREE.BufferAttribute(smPos, 3));
   const smoke = new THREE.Points(smGeo, new THREE.PointsMaterial({ size: 2.2, map: soft, color: 0x8fa39c, transparent: true, opacity: .32, depthWrite: false })); smoke.frustumCulled = false; scene.add(smoke);
   function puff(at, n, spread = 1) { for (let k = 0; k < n; k++) { const i = smHead++ % SMN, a = Math.random() * Math.PI * 2, s = (1 + Math.random() * 2.5) * spread; smPos.set([at.x + (Math.random() - .5) * .4, at.y, at.z + (Math.random() - .5) * .4], i * 3); smVel.set([Math.cos(a) * s, .4 + Math.random() * 1.2, Math.sin(a) * s], i * 3); } }
@@ -134,23 +143,28 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
   const nozzleGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: soft, color: 0xffb08a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); nozzleGlow.scale.setScalar(3.5); RK.rocket.add(nozzleGlow); nozzleGlow.position.y = -.4;
 
   /* ---------- state ---------- */
-  const st = { pos: new V(0, 0, 5.2), face: 0, target: null, next: 0, carry: -1, mod: null, busy: false, inside: -1, inZone: false, phase: "build", hold: 0, holding: false, count: 10, ry: 0, rv: 0, t0: null, vel: new V(), shot: null, t0r: 0, tEndR: 0 };
+  const st = { pos: new V(0, 0, 5.2), face: 0, target: null, next: 0, carry: -1, mod: null, busy: false, inside: -1, inZone: false, phase: "build", hold: 0, holding: false, count: 10, ry: 0, rv: 0, t0: null, vel: new V(), shot: null, t0r: 0, tEndR: 0, tools: 0 };
   const keys = new Set(); const tweens = [];
   let az = 0, azT = 0, T = 0, raf = 0, last = performance.now(), alive = true, countTimer = 0, titleBase = document.title;
   const favLink = document.querySelector('link[rel="icon"]'), favBase = favLink ? favLink.href : "";
   const tween = (dur, fn) => new Promise(res => tweens.push({ t: 0, dur: reduce ? Math.min(dur, .15) : dur, fn, res }));
   const carryPos = () => new V(st.pos.x, 2.5 + Math.sin(T * 2.2) * .06, st.pos.z);
-  const zoneOf = i => i === 6 ? { c: RK.bunkerPos, r: 2.1, name: "bunker" } : { c: new V(0, 0, 0), r: 3.3, name: "plataforma" };
+  const has = i => st.tools > i;
+  const zoneOf = i => i === 6 ? { c: RK.bunkerPos, r: has(2) ? 2.6 : 2.1, name: "bunker" } : { c: new V(0, 0, 0), r: has(2) ? 4.3 : 3.3, name: "plataforma" };
+  const fit = d => d * (has(2) ? .6 : 1);
 
   function ui() {
-    const bar = FLOW.map((_, k) => k < st.next ? "■" : "□").join("");
     let msg;
-    if (st.phase === "build") msg = st.carry >= 0 ? `carregando: <b>${MODULES[st.carry]}</b> → <b>${zoneOf(st.carry).name}</b>` : `próxima mão: <b class="${FLOW[st.next].h ? "h" : ""}">${FLOW[st.next].t}</b>`;
-    else if (st.phase === "ready") msg = `<b>tudo verde</b> · segure espaço para ignitar`;
-    else if (st.phase === "count") msg = `<b>T-${st.count}</b>`;
+    if (st.phase === "build") msg = st.carry >= 0 ? `<b>${MODULES[st.carry]}</b> → ${zoneOf(st.carry).name}` : `próxima mão: <b class="${FLOW[st.next].h ? "h" : ""}">${FLOW[st.next].t}</b>`;
+    else if (st.phase === "ready") msg = `<b class="h">segure espaço</b> para ignitar`;
+    else if (st.phase === "count") msg = `<b class="h">T-${st.count}</b>`;
     else if (st.phase === "launch") msg = `<b>decolou</b>`;
     else msg = `<b>em órbita</b> · task em produção`;
-    hud.innerHTML = `foguete [<b>${bar}</b>] ${st.next}/9 · ${msg}`;
+    hud.innerHTML = `<span class="n">${Math.min(st.next + (st.phase === "build" ? 1 : 0), 9)}/9</span> ${msg}`;
+    dotsEl.innerHTML = FLOW.map((f, k) => `<i class="${k < st.next ? (f.h ? "on h" : "on") : k === st.next && st.phase === "build" ? "nx" : ""}"></i>`).join("");
+    checkEl.hidden = !has(1);
+    if (has(1)) checkEl.innerHTML = `<div class="ct">checklist</div>` + FLOW.map((f, k) => `<div class="${k < st.next ? "ok" : k === st.next && st.phase === "build" ? "nx" : ""}">${k < st.next ? "✓" : k === st.next && st.phase === "build" ? "▸" : "·"} ${MODULES[k]}</div>`).join("");
+    wrapBox.classList.toggle("radar", has(8));
     hands.forEach(h => {
       const state = h.i < st.next ? "done" : h.i === st.next && st.phase === "build" && st.carry < 0 ? "next" : "todo";
       h.lab.innerHTML = `<b>${pad(h.i + 1)}</b> ${h.f.t}${state === "done" ? ' <span class="ok">✓</span>' : state === "next" ? ' <span class="nx">▸</span>' : ""}`;
@@ -164,8 +178,13 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
       else { const n = hands[st.next]; beacon.position.set(n.pos.x, 3.5, n.pos.z); beacon.material.color.setHex(n.f.h ? AMB : EM); }
     }
   }
-  const panel = html => { panelEl.innerHTML = html; };
-  const intro = () => panel(`<div class="tt">MONTAGEM DO FOGUETE</div><p>Você é o polvo. Cada mão do time entrega um módulo; você leva até a <b>plataforma</b> no centro, na ordem. Comece pelo <b class="h">humano</b> (o farol âmbar), que entrega a missão.</p><p class="muted">wasd ou setas para andar · clique ou toque para ir · arraste para girar · R recomeça</p>`);
+  const panel = html => {
+    pbEl.innerHTML = html; const tt = pbEl.querySelector(".tt");
+    ptEl.textContent = tt ? tt.textContent : ""; ptEl.className = tt && tt.classList.contains("h") ? "h" : ""; if (tt) tt.remove();
+    panelEl.classList.add("open"); panelAt = T;
+  };
+  let panelAt = 0;
+  const intro = () => panel(`<div class="tt">MONTAGEM DO FOGUETE</div><p>Você é o polvo. Cada mão do time entrega um módulo; você leva até a <b>plataforma</b> no centro, na ordem. Comece pelo <b class="h">humano</b> (o farol âmbar), que entrega a missão.</p><p class="muted">Cada mão também te dá uma <b>ferramenta real</b> de base de lançamento, e cada uma tem um efeito no jogo.</p>`);
 
   /* ---------- building ---------- */
   async function give(h) {
@@ -177,17 +196,18 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
     const m = buildModule(h.i, K); m.position.copy(h.work); m.scale.setScalar(.01); scene.add(m); st.mod = m;
     await tween(.45, k => m.scale.setScalar(Math.max(.01, ease(k) * 1.4)));
     h.active = 0;
-    if (GEAR[h.i]) { O.setGear(h.i + 1, true); gearSave(h.i + 1); burst(new V(st.pos.x, 2, st.pos.z), h.col); }
+    h.sym.visible = false; st.tools = Math.max(st.tools, h.i + 1);
+    O.setGear(st.tools, true); gearSave(st.tools); burst(new V(st.pos.x, 2, st.pos.z), h.col);
     const a = m.position.clone(); await tween(.5, k => m.position.lerpVectors(a, carryPos(), ease(k)));
     st.carry = h.i; st.busy = false; ui();
     const z = zoneOf(h.i);
-    panel(`<div class="tt${h.f.h ? " h" : ""}">${pad(h.i + 1)} · ${h.f.t}</div><p>${ACT[h.i]}</p><p class="ok">+ módulo: ${MODULES[h.i]}</p>${GEAR[h.i] ? `<p class="gear">+ o polvo ganhou: ${GEAR[h.i].t}</p>` : ""}<p class="muted">leve até ${z.name === "bunker" ? "o <b>bunker</b>, onde fica o cofre" : "a <b>plataforma</b>"}.</p>`);
+    panel(`<div class="tt${h.f.h ? " h" : ""}">${pad(h.i + 1)} · ${h.f.t}</div><p><span class="k">no time</span>${CARD[h.i].time}</p><p><span class="k">no foguete</span>${CARD[h.i].rocket} Leve até ${z.name === "bunker" ? "o <b>bunker</b>" : "a <b>plataforma</b>"}.</p><p><span class="k">ferramenta</span><b>${TOOLS[h.i].t}</b>: ${TOOLS[h.i].power}.</p>`);
   }
   async function install(i) {
     st.busy = true; st.target = null;
     const m = st.mod, a = m.position.clone(), to = RK.installAt(i);
     st.shot = { tgt: i === 6 ? new V(RK.bunkerPos.x, .8, RK.bunkerPos.z) : new V(0, Math.min(5.5, Math.max(1.6, to.y)), 0), dist: i === 6 ? (small ? 8 : 6) : (small ? 12 : 9.5), el: .3 };
-    await tween(.8, k => { m.position.lerpVectors(a, to, ease(k)); m.rotation.y += .1; });
+    await tween(fit(.8), k => { m.position.lerpVectors(a, to, ease(k)); m.rotation.y += .1; });
     scene.remove(m); st.mod = null; burst(to, i === 0 || i === 6 ? AMB : EM);
     const showPop = async (obj, dur = .5) => { obj.visible = true; obj.scale.setScalar(.01); await tween(dur, k => obj.scale.setScalar(Math.max(.01, k < .7 ? k / .7 * 1.15 : 1.15 - (k - .7) / .3 * .15))); obj.scale.setScalar(1); };
     const grow = async (obj, dur = .9) => { obj.visible = true; obj.scale.set(1, .01, 1); await tween(dur, k => obj.scale.set(1, Math.max(.01, ease(k)), 1)); };
@@ -207,7 +227,7 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
     if (st.next === N) { st.phase = "ready"; st.busy = false; ui(); readyPanel(); return; }
     st.busy = false; ui();
     const nx = FLOW[st.next];
-    panel(`<div class="tt">${MODULES[i].toUpperCase()} INSTALADO</div><p class="ok">✓ luz ${i + 1} de 9 acesa na torre.</p><p class="muted">próxima mão: <b class="${nx.h ? "h" : ""}">${nx.t}</b></p>`);
+    panel(`<div class="tt">${MODULES[i]} instalado</div><p class="ok">✓ luz ${i + 1} de 9 acesa na torre.</p><p class="muted">próxima mão: <b class="${nx.h ? "h" : ""}">${nx.t}</b></p>`);
   }
   async function refuse(h, why) {
     panel(`<div class="tt${h.f.h ? " h" : ""}">${pad(h.i + 1)} · ${h.f.t}</div><p class="no">✗ ${why}</p>`);
@@ -219,7 +239,7 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
     if (st.phase !== "build") return;
     if (st.carry >= 0) return refuse(h, `Primeiro leve ${MODULES[st.carry]} até ${zoneOf(st.carry).name === "bunker" ? "o bunker" : "a plataforma"}. Uma peça por vez.`);
     if (h.i === st.next) return give(h);
-    if (h.i < st.next) return panel(`<div class="tt${h.f.h ? " h" : ""}">${pad(h.i + 1)} · ${h.f.t}</div><p>${ACT[h.i]}</p><p class="muted">Esta mão já entregou o módulo. Próxima: <b>${FLOW[st.next].t}</b>.</p>`);
+    if (h.i < st.next) return panel(`<div class="tt${h.f.h ? " h" : ""}">${pad(h.i + 1)} · ${h.f.t}</div><p><span class="k">no time</span>${CARD[h.i].time}</p><p class="muted">Esta mão já entregou o módulo. Próxima: <b>${FLOW[st.next].t}</b>.</p>`);
     refuse(h, `Ainda não. Antes vem: ${FLOW[st.next].t}. Aqui ninguém pula etapa.`);
   }
 
@@ -232,7 +252,7 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
     else { clearTimeout(holdTimer); if (st.hold < 1) { const hm = panelEl.querySelector("#holdmsg"); if (hm) hm.textContent = "abortado: soltou antes"; } }
   }
   function readyPanel() {
-    panel(`<div class="tt">TUDO VERDE</div><p>As 9 luzes da torre estão acesas. Falta o gesto do humano: <b class="h">segure ESPAÇO</b> para ignitar. Soltou antes, aborta.</p><div class="fg-hold"><span id="holdbar">[░░░░░░░░░░░░░░░░░░░░]</span> <span class="no" id="holdmsg"></span></div><p><button type="button" class="holdbtn" id="holdbtn">segure aqui para ignitar</button></p>`);
+    panel(`<div class="tt">Tudo verde</div><p>As 9 luzes da torre estão acesas e a <b class="h">chave de lançamento</b> está com você. Falta o gesto do humano: <b class="h">segure ESPAÇO</b> para ignitar. Soltou antes, aborta.</p><div class="fg-hold"><span id="holdbar">[░░░░░░░░░░░░░░░░░░░░]</span> <span class="no" id="holdmsg"></span></div><p><button type="button" class="holdbtn" id="holdbtn">segure aqui para ignitar</button></p>`);
     const b = panelEl.querySelector("#holdbtn");
     const on = e => { e.preventDefault(); setHold(true); }, off = () => setHold(false);
     b.addEventListener("pointerdown", on); b.addEventListener("pointerup", off); b.addEventListener("pointerleave", off); b.addEventListener("pointercancel", off);
@@ -320,7 +340,8 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
   function reset() {
     clearInterval(countTimer); if (cleanupOverlay) { cleanupOverlay(); cleanupOverlay = null; }
     if (st.mod) { scene.remove(st.mod); }
-    Object.assign(st, { pos: new V(0, 0, 5.2), face: 0, target: null, next: 0, carry: -1, mod: null, busy: false, inside: -1, inZone: false, phase: "build", hold: 0, holding: false, count: 10, ry: 0, rv: 0, t0: null, vel: new V(), shot: null, t0r: 0, tEndR: 0 });
+    Object.assign(st, { pos: new V(0, 0, 5.2), face: 0, target: null, next: 0, carry: -1, mod: null, busy: false, inside: -1, inZone: false, phase: "build", hold: 0, holding: false, count: 10, ry: 0, rv: 0, t0: null, vel: new V(), shot: null, t0r: 0, tEndR: 0, tools: 0 });
+    hands.forEach(h => { h.sym.visible = true; });
     tweens.length = 0; RK.reset(); RK.rocket.visible = true; O.setGear(0); countEl.textContent = "";
     hands.forEach(h => { h.agent.position.y = .3; h.agent.rotation.y = 0; h.armR.rotation.x = 0; h.head.rotation.y = 0; h.active = 0; });
     if (favLink) favLink.href = favBase; document.title = titleBase;
@@ -388,14 +409,6 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
   const goal = () => { if (st.phase !== "build" || st.busy) return null; if (st.carry >= 0) { const z = zoneOf(st.carry); return z.name === "bunker" ? z.c.clone() : new V(0, 0, 0); } return hands[st.next].pos.clone(); };
   const goalName = () => st.carry >= 0 ? zoneOf(st.carry).name : FLOW[st.next].t;
   const goalAmber = () => st.carry >= 0 ? st.carry === 6 : !!FLOW[st.next].h;
-  function missionHTML() {
-    const lights = FLOW.map((f, k) => `<i class="${k < st.next ? (f.h ? "on h" : "on") : ""}"></i>`).join("");
-    let line;
-    if (st.phase === "count" || st.phase === "launch") { const alt = Math.round(st.ry * 140), vel = Math.round(st.rv * 140); line = `ALT ${alt.toLocaleString("pt-BR")} m · VEL ${vel.toLocaleString("pt-BR")} m/s · ESTÁGIO ${st.ry > 25 ? 2 : 1}${st.phase === "count" ? ` · T-${st.count}` : ""}`; }
-    else if (st.phase === "build") line = st.carry >= 0 ? `CARGA: ${MODULES[st.carry].toUpperCase()} → ${zoneOf(st.carry).name.toUpperCase()}` : `PRÓXIMA MÃO: ${FLOW[st.next].t.toUpperCase()}`;
-    else line = st.phase === "ready" ? "TUDO VERDE · SEGURE ESPAÇO" : "EM ÓRBITA · TASK EM PRODUÇÃO";
-    return `<div class="ml">${lights}</div><div class="mt">${line}</div>`;
-  }
   function drawMini(g) {
     const x = mini.getContext("2d"), S = mini.width, c = S / 2, sc = S / 2 / 14;
     const fx = -Math.sin(az), fz = -Math.cos(az), rx = Math.cos(az), rz = -Math.sin(az);
@@ -426,20 +439,26 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
       if (f || r) { st.target = null; mv.set(-Math.sin(az), 0, -Math.cos(az)).multiplyScalar(f).addScaledVector(tmp.set(Math.cos(az), 0, -Math.sin(az)), r); }
       else if (st.target) { mv.subVectors(st.target, st.pos).setY(0); if (mv.length() < .1) { st.target = null; mv.set(0, 0, 0); } }
     }
-    if (mv.lengthSq() > 0) mv.normalize().multiplyScalar(SPEED);
+    if (mv.lengthSq() > 0) { mv.normalize().multiplyScalar(SPEED * (st.carry >= 0 && !has(3) ? .75 : 1) * (has(5) ? 1.3 : 1)); hideHelp(); }
     st.vel.lerp(mv, 1 - Math.exp(-dt * (mv.lengthSq() > 0 ? 6.5 : 9)));
     const spd = st.vel.length(), moving = spd > .3;
+    if (small && moving && st.phase === "build" && panelEl.classList.contains("open") && T - panelAt > 4) panelEl.classList.remove("open");
     st.pos.addScaledVector(st.vel, dt);
     if (moving) st.face = Math.atan2(st.vel.x, st.vel.z);
     constrain(st.pos);
     oct.rotation.x = spd / SPEED * .18;
     shadow.position.set(st.pos.x, .04, st.pos.z); shadow.scale.setScalar(1.05 + Math.sin(T * 3) * .05);
     if (moving) { bAcc += dt * spd * 2.2; while (bAcc > 1) { bAcc -= 1; const i = bHead++ % BN, back = st.vel.clone().normalize().multiplyScalar(-.7); bPos.set([st.pos.x + back.x + (Math.random() - .5) * .3, .45 + Math.random() * .4, st.pos.z + back.z + (Math.random() - .5) * .3], i * 3); } }
-    for (let i = 0; i < BN; i++) { if (bPos[i * 3 + 1] < -10) continue; bPos[i * 3 + 1] += dt * .9; bPos[i * 3] += Math.sin(T * 4 + i) * dt * .15; if (bPos[i * 3 + 1] > 3.2) bPos[i * 3 + 1] = -50; }
+    for (let i = 0; i < BN; i++) { if (bPos[i * 3 + 1] < -100) continue; bPos[i * 3 + 1] += dt * .9; bPos[i * 3] += Math.sin(T * 4 + i) * dt * .15; if (bPos[i * 3 + 1] > 3.2) bPos[i * 3 + 1] = -9999; }
     bGeo.attributes.position.needsUpdate = true;
     oct.position.copy(st.pos); oct.rotation.y = lerpAngle(oct.rotation.y, st.phase === "count" || st.phase === "launch" ? Math.atan2(-st.pos.x, -st.pos.z) : st.face, 1 - Math.exp(-dt * 8));
     O.setLook(0, st.phase === "launch" ? -.5 : 0);
     O.anim(T, dt, Math.min(1.4, spd / SPEED * 1.2));
+    { const gg = goal(); O.setCompass(gg ? -(Math.atan2(gg.x - st.pos.x, gg.z - st.pos.z) - oct.rotation.y) : null); }
+    const fuelLv = st.phase === "launch" || st.phase === "orbit" ? Math.max(0, 1 - st.ry / 45) : P.fuel.visible ? P.fuel1.scale.y : 0;
+    O.setFuel(fuelLv); fuelEl.hidden = !has(7); if (has(7)) fuelEl.textContent = `⛽ ${Math.round(fuelLv * 100)}%`;
+    slot.visible = has(4) && st.carry >= 0 && st.phase === "build";
+    if (slot.visible) { const at = RK.installAt(st.carry); slot.position.copy(at); slot.scale.setScalar(1 + Math.sin(T * 5) * .15); slot.lookAt(camera.position); }
 
     if (st.phase === "build" && !st.busy) {
       let inside = -1; for (const h of hands) if (Math.hypot(st.pos.x - h.pos.x, st.pos.z - h.pos.z) < 1.45) inside = h.i;
@@ -502,20 +521,23 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
 
     const g = goal();
     const gd = g ? Math.hypot(g.x - st.pos.x, g.z - st.pos.z) : 0;
-    chevrons.forEach((c, k) => { c.visible = !!g && gd > 2.4 && st.phase === "build"; if (!c.visible) return; const dx = (g.x - st.pos.x) / gd, dz = (g.z - st.pos.z) / gd; c.position.set(st.pos.x + dx * (1.3 + k * .55), .06, st.pos.z + dz * (1.3 + k * .55)); c.rotation.y = Math.atan2(-dx, -dz); c.userData.m.material.opacity = .12 + .55 * Math.max(0, Math.sin(T * 5 - k * .9)); c.userData.m.material.color.setHex(goalAmber() ? AMB : EM); });
-    if (g && st.phase === "build") {
+    chevrons.forEach((c, k) => { c.visible = has(0) && !!g && gd > 2.4 && st.phase === "build"; if (!c.visible) return; const dx = (g.x - st.pos.x) / gd, dz = (g.z - st.pos.z) / gd; c.position.set(st.pos.x + dx * (1.3 + k * .55), .06, st.pos.z + dz * (1.3 + k * .55)); c.rotation.y = Math.atan2(-dx, -dz); c.userData.m.material.opacity = .12 + .55 * Math.max(0, Math.sin(T * 5 - k * .9)); c.userData.m.material.color.setHex(goalAmber() ? AMB : EM); });
+    if (has(0) && g && st.phase === "build") {
       const q = new V(g.x, 1, g.z).project(camera); let ex = q.x, ey = q.y; const behind = q.z > 1; if (behind) { ex = -ex; ey = -ey; }
       const off = behind || Math.abs(ex) > .92 || Math.abs(ey) > .88;
       edgeEl.style.display = off ? "" : "none";
       if (off) { const m = Math.max(Math.abs(ex) / .9, Math.abs(ey) / .82, 1e-3); const cx = ex / m, cy = ey / m, W2 = wrap.clientWidth, H2 = wrap.clientHeight; const ang = Math.atan2(-cy, cx); edgeEl.innerHTML = `<span class="ar" style="transform:rotate(${(ang * 180 / Math.PI + 90).toFixed(0)}deg)">▲</span> ${goalName()}`; edgeEl.className = "fg-edge" + (goalAmber() ? " h" : ""); edgeEl.style.transform = `translate(${((cx * .5 + .5) * W2).toFixed(0)}px, ${((-cy * .5 + .5) * H2).toFixed(0)}px) translate(-50%, -50%)`; }
     } else edgeEl.style.display = "none";
-    if (st.t0r) { const end = st.tEndR || performance.now(), b = bestGet(); timerEl.textContent = `⏱ ${fmtT((end - st.t0r) / 1000)}${b ? ` · recorde ${fmtT(b)}` : ""}`; } else { const b = bestGet(); timerEl.textContent = b ? `recorde ${fmtT(b)}` : ""; }
-    if (wrapBox.classList.contains("fs")) { if (T - lastMission > .1) { lastMission = T; missionEl.innerHTML = missionHTML(); } drawMini(g); }
+    if (st.t0r) { const end = st.tEndR || performance.now(), b = bestGet(); timerEl.innerHTML = `⏱ ${fmtT((end - st.t0r) / 1000)}${b ? `<span class="rec"> · recorde ${fmtT(b)}</span>` : ""}`; } else { const b = bestGet(); timerEl.innerHTML = b ? `<span class="rec">recorde ${fmtT(b)}</span>` : ""; }
+    if (has(8)) drawMini(g);
+    if (st.phase === "launch" && T - lastMission > .1) { lastMission = T; hud.innerHTML = `<b>decolou</b>${has(8) ? ` · ALT ${Math.round(st.ry * 140).toLocaleString("pt-BR")} m · VEL ${Math.round(st.rv * 140).toLocaleString("pt-BR")} m/s` : ""}`; }
 
     const W = wrap.clientWidth, H = wrap.clientHeight, p = new V();
     const place = (el, pos) => { p.copy(pos).project(camera); const vis = p.z < 1 && Math.abs(p.x) < 1.05 && Math.abs(p.y) < 1.05 && st.phase !== "launch"; el.style.display = vis ? "" : "none"; if (vis) el.style.transform = `translate(${((p.x * .5 + .5) * W).toFixed(1)}px, ${((-p.y * .5 + .5) * H).toFixed(1)}px) translate(-50%, -100%)`; };
-    hands.forEach(h => place(h.lab, new V(h.pos.x, 2.6, h.pos.z)));
-    place(padLab, new V(0, .5, 2.4)); place(bunLab, new V(RK.bunkerPos.x, 1.4, RK.bunkerPos.z));
+    hands.forEach(h => { const near = Math.hypot(st.pos.x - h.pos.x, st.pos.z - h.pos.z) < 4.6 || (h.i === st.next && st.carry < 0 && st.phase === "build"); if (!near) { h.lab.style.display = "none"; return; } place(h.lab, new V(h.pos.x, 2.6, h.pos.z)); });
+    const gn = st.carry >= 0 ? zoneOf(st.carry).name : "";
+    if (gn === "plataforma" || Math.hypot(st.pos.x, st.pos.z) < 5) place(padLab, new V(0, .5, 2.4)); else padLab.style.display = "none";
+    if (gn === "bunker" || Math.hypot(st.pos.x - RK.bunkerPos.x, st.pos.z - RK.bunkerPos.z) < 4) place(bunLab, new V(RK.bunkerPos.x, 1.4, RK.bunkerPos.z)); else bunLab.style.display = "none";
   }
   function resize() { const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return; renderer.setSize(w, h); composer.setSize(w, h); bloom.resolution.set(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
   const ro = new ResizeObserver(resize);
