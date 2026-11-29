@@ -189,13 +189,30 @@ export function buildRocket(K) {
   P.frame = new THREE.Group(); rocket.add(P.frame);
   for (const y of [.6, 1.4, 2.2, 3.0, 3.6, 4.4, 5.0, 5.6]) { const r = K.glow(new THREE.TorusGeometry(y > 3.7 ? .5 : .55, .014, 4, 36), EM); r.rotation.x = Math.PI / 2; r.position.y = y; P.frame.add(r); }
   for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; P.frame.add(K.rod(new V(Math.sin(a) * .55, .6, Math.cos(a) * .55), new V(Math.sin(a) * .55, 3.6, Math.cos(a) * .55), .01, 0x1a8f6b)); P.frame.add(K.rod(new V(Math.sin(a) * .5, 4.0, Math.cos(a) * .5), new V(Math.sin(a) * .5, 5.6, Math.cos(a) * .5), .01, 0x1a8f6b)); }
-  // stage 1: tank skin and three engines
+  // stage 1: a modern reusable first stage (light body, dark interstage band), 9 engines, grid fins and folded landing legs
+  const BODY = 0xd6fff1;
   P.stage1 = new THREE.Group(); rocket.add(P.stage1);
-  const s1 = K.wire(new THREE.CylinderGeometry(.56, .56, 3.0, 24, 6, true), EM, .9, true, 1); s1.position.y = 2.1; P.stage1.add(s1);
-  const band = K.glow(new THREE.CylinderGeometry(.565, .565, .18, 24, 1, true), 0x1a8f6b, .6); band.position.y = 3.2; P.stage1.add(band);
+  const s1 = K.wire(new THREE.CylinderGeometry(.52, .52, 3.0, 28, 8, true), BODY, .85, true, 1); s1.position.y = 2.1; P.stage1.add(s1);
+  const band = K.glow(new THREE.CylinderGeometry(.525, .525, .34, 28, 1, true), 0x0b2c22); band.position.y = 3.43; P.stage1.add(band);
+  const stripe = K.glow(new THREE.CylinderGeometry(.53, .53, .05, 28, 1, true), EM); stripe.position.y = 1.1; P.stage1.add(stripe);
+  const octaweb = K.wire(new THREE.CylinderGeometry(.5, .52, .18, 8), BODY, .9); octaweb.position.y = .56; P.stage1.add(octaweb);
   P.engines = [];
-  for (const [x, z] of [[0, 0], [.26, .15], [-.26, .15], [0, -.3]]) { const e = K.wire(K.lathe([[.05, .6], [.07, .5], [.09, .4], [.15, .25], [.2, .08], [.23, 0]], 12), EM, 1, true, 25); e.position.set(x, 0, z); e.scale.setScalar(x === 0 && z === 0 ? 1.2 : .9); P.stage1.add(e); P.engines.push(e); }
-  const skirt = K.wire(K.lathe([[.3, 0], [.55, .6]], 18), EM, .7, false, 1); P.stage1.add(skirt);
+  const bell = () => K.wire(K.lathe([[.04, .46], [.055, .38], [.07, .3], [.11, .18], [.14, .06], [.16, 0]], 10), BODY, 1, true, 25);
+  for (let k = 0; k < 9; k++) { const e = bell(); if (k === 8) e.position.set(0, 0, 0); else { const a = k / 8 * Math.PI * 2; e.position.set(Math.sin(a) * .3, 0, Math.cos(a) * .3); } P.stage1.add(e); P.engines.push(e); }
+  P.fins = [];
+  for (let k = 0; k < 4; k++) {
+    const a = k / 4 * Math.PI * 2 + Math.PI / 4, pv = new THREE.Group(); pv.position.set(Math.sin(a) * .52, 3.3, Math.cos(a) * .52); pv.rotation.y = a; P.stage1.add(pv);
+    const fin = new THREE.Group(); const gr = new THREE.GridHelper(.34, 4, BODY, BODY); gr.material.transparent = true; gr.material.opacity = .9; gr.rotation.x = Math.PI / 2; fin.add(gr);
+    const fr = K.wire(new THREE.BoxGeometry(.36, .36, .02), BODY, 1, false); fin.add(fr); fin.position.set(0, .18, .03); pv.add(fin);
+    pv.userData.fin = fin; pv.rotation.x = 0; P.fins.push(pv);
+  }
+  P.legs = [];
+  for (let k = 0; k < 4; k++) {
+    const a = k / 4 * Math.PI * 2, pv = new THREE.Group(); pv.position.set(Math.sin(a) * .5, .72, Math.cos(a) * .5); pv.rotation.y = a; P.stage1.add(pv);
+    const leg = K.wire(new THREE.BoxGeometry(.09, 1.5, .06), BODY, 1); leg.position.y = .75; pv.add(leg);
+    const foot = K.glow(new THREE.BoxGeometry(.16, .04, .12), EM); foot.position.y = 1.5; pv.add(foot);
+    pv.rotation.x = -.06; P.legs.push(pv);   // folded against the body, pointing up; it opens down to land
+  }
   // stage 2 (hangs above until the coupling)
   P.stage2 = new THREE.Group(); rocket.add(P.stage2);
   const s2 = K.wire(new THREE.CylinderGeometry(.5, .5, 1.6, 24, 4, true), EM, .9, true, 1); s2.position.y = 4.8; P.stage2.add(s2);
@@ -240,6 +257,7 @@ export function buildRocket(K) {
       P.patch.visible = false; P.ghost.visible = false; P.frame.visible = false; P.stage1.visible = false; P.stage2.visible = false; P.shield.visible = false;
       P.coupler.visible = false; P.fuel.visible = false; P.lines.visible = false; P.scan.visible = false; P.flames.visible = false; P.keyIn.visible = false;
       P.stage2.position.y = 1.6; P.fuel1.scale.y = .01; P.fuel2.scale.y = .01; rocket.position.y = .35; rocket.rotation.set(0, 0, 0);
+      P.fins.forEach(f => f.rotation.x = 0); P.legs.forEach(l => l.rotation.x = -.06);
       P.dome.userData.line.material.color.setHex(EM); P.bunkerGlow.material.color.setHex(EM); P.bunkerGlow.material.opacity = .1;
       lights.forEach(l => l.material.color.setHex(0x2a3a35)); arms.forEach(a => a.rotation.y = 0);
     },

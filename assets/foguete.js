@@ -5,6 +5,7 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { buildOctopus, GEAR, gearSave, SUIT } from "./polvo3d.js";
 import { makeKit, buildTool, buildModule, buildRocket, MODULES, TOOLS } from "./pecas3d.js";
 
@@ -44,10 +45,11 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
     <div class="fg-top"><span class="fg-dots" id="fgdots"></span><span class="fg-lv" id="fglv">nv 0</span><span class="fg-step" id="fghud"></span><button type="button" class="fg-auto" id="fgauto" title="assistir: o polvo joga sozinho (P)">▶ assistir</button><span class="fg-fuel" id="fgfuel"></span><span class="fg-timer" id="fgtimer"></span><button type="button" class="fg-fs" title="tela cheia (F)" aria-label="tela cheia">⛶</button></div>
     <div class="fg-check" id="fgcheck"></div><div class="fg-help" id="fghelp">wasd/setas: andar · clique ou toque: ir · arraste: girar · R: recomeça · F: tela cheia</div>
     <div class="fg-labels" id="fglab"></div><div class="fg-count" id="fgcount"></div><div class="fg-edge" id="fgedge"></div><canvas class="fg-mini" id="fgmini" width="300" height="300"></canvas>
+    <div class="fg-ret" id="fgret"><i></i><i></i><span></span></div><div class="fg-track" id="fgtrack"><i></i><span></span></div><div class="fg-read" id="fgread"></div>
     <div class="fg-panel open" id="fgpanel"><button type="button" class="fg-ph" id="fgph"><span id="fgpt"></span><span class="chev">▾</span></button><div class="fg-pb" id="fgpb"></div></div></div>`;
   const wrap = root.querySelector("#fg"), hud = root.querySelector("#fghud"), panelEl = root.querySelector("#fgpanel"), labLayer = root.querySelector("#fglab"), countEl = root.querySelector("#fgcount");
   const wrapBox = root.querySelector(".fg-wrap"), timerEl = root.querySelector("#fgtimer"), edgeEl = root.querySelector("#fgedge"), mini = root.querySelector("#fgmini");
-  const lvEl = root.querySelector("#fglv"), autoBtn = root.querySelector("#fgauto"), dotsEl = root.querySelector("#fgdots"), fuelEl = root.querySelector("#fgfuel"), checkEl = root.querySelector("#fgcheck"), helpEl = root.querySelector("#fghelp"), pbEl = root.querySelector("#fgpb"), ptEl = root.querySelector("#fgpt");
+  const retEl = root.querySelector("#fgret"), trackEl = root.querySelector("#fgtrack"), readEl = root.querySelector("#fgread"), lvEl = root.querySelector("#fglv"), autoBtn = root.querySelector("#fgauto"), dotsEl = root.querySelector("#fgdots"), fuelEl = root.querySelector("#fgfuel"), checkEl = root.querySelector("#fgcheck"), helpEl = root.querySelector("#fghelp"), pbEl = root.querySelector("#fgpb"), ptEl = root.querySelector("#fgpt");
   root.querySelector("#fgph").addEventListener("click", () => panelEl.classList.toggle("open"));
   let helpSeen = false; try { helpSeen = localStorage.getItem("hm_help") === "1"; } catch (e) {}
   if (helpSeen) helpEl.hidden = true;
@@ -157,6 +159,29 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
   const inks = []; for (let k = 0; k < 28; k++) { const m = new THREE.Mesh(new THREE.CircleGeometry(.5, 18), new THREE.MeshBasicMaterial({ map: soft, color: 0x0f6b50, transparent: true, opacity: 0, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = .03; m.userData.life = 0; scene.add(m); inks.push(m); }
   let inkHead = 0, inkAcc = 0;
 
+  /* ---------- open (CC0) set dressing: Quaternius, Ultimate Space Kit — solar panels and a radar, in our line style ---------- */
+  const lineGlb = (root, color) => { root.traverse(o => { if (o.isMesh) { const l = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 25), new THREE.LineBasicMaterial({ color, transparent: true, opacity: .8 })); o.add(l); o.material = K.fill; } }); return root; };
+  const dress = (url, places, h) => new GLTFLoader().load(url, gl => {
+    const base = lineGlb(gl.scene, 0x1a7a5d); const box = new THREE.Box3().setFromObject(base), size = box.getSize(new V()), sc = h / Math.max(.001, size.y);
+    places.forEach(([x, z, ry]) => { const c = places.length > 1 ? base.clone() : base; c.scale.setScalar(sc); c.position.set(x, -box.min.y * sc, z); c.rotation.y = ry; scene.add(c); });
+  }, undefined, () => {});
+  dress("assets/cc0/solar-panel.glb", [[-11.5, -4, .6], [-11, 4.5, -.4], [10.5, 7, 2.2]], 1.6);
+  dress("assets/cc0/radar.glb", [[11.5, -3.5, -1]], 2.2);
+
+  /* ---------- the plan as an exploded hologram: each part floats out of place until its module arrives ---------- */
+  const holo = [];
+  function holoOf(src, i, off, name) {
+    const g = src.clone(true), line = new THREE.LineBasicMaterial({ color: 0x7fe8c8, transparent: true, opacity: .45, depthWrite: false }), mesh = new THREE.MeshBasicMaterial({ color: 0x7fe8c8, transparent: true, opacity: .06, depthWrite: false, blending: THREE.AdditiveBlending });
+    g.traverse(o => { if (o.isLineSegments || o.isLine) o.material = line; else if (o.isMesh) { if (o.material === K.fill) o.visible = false; else o.material = mesh; } });
+    g.position.copy(off); g.visible = false; RK.rocket.add(g);
+    const lab = document.createElement("div"); lab.className = "fg-lab holo"; lab.innerHTML = `▸ ${name}`; labLayer.appendChild(lab);
+    holo.push({ i, g, off: off.clone(), line, mesh, lab, cy: { 2: 3.1, 3: 2.1, 4: 6.3, 5: 3.8 }[i] });
+  }
+  holoOf(P.frame, 2, new V(-2.4, .2, .9), "estrutura"); holoOf(P.stage1, 3, new V(2.3, 0, 1.5), "motores e tanques");
+  holoOf(P.shield, 4, new V(-1.7, 1.2, 1.4), "escudo térmico"); holoOf(P.coupler, 5, new V(1.9, 1.5, 1.9), "acoplamento");
+  const ringFx = new THREE.Mesh(new THREE.TorusGeometry(1, .03, 6, 48), new THREE.MeshBasicMaterial({ color: 0xbfffe9, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); ringFx.rotation.x = Math.PI / 2; scene.add(ringFx);
+  let retToken = 0;
+
   const slot = new THREE.Mesh(new THREE.RingGeometry(.45, .55, 32), new THREE.MeshBasicMaterial({ color: 0xbfffe9, transparent: true, opacity: .8, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); slot.visible = false; scene.add(slot);
 
   /* ---------- effects ---------- */
@@ -180,7 +205,7 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
   const nozzleGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: soft, color: 0xffb08a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); nozzleGlow.scale.setScalar(3.5); RK.rocket.add(nozzleGlow); nozzleGlow.position.y = -.4;
 
   /* ---------- state ---------- */
-  const st = { pos: new V(0, 0, 5.2), face: 0, target: null, next: 0, carry: -1, mod: null, busy: false, inside: -1, inZone: false, phase: "build", hold: 0, holding: false, count: 10, ry: 0, rv: 0, t0: null, vel: new V(), shot: null, t0r: 0, tEndR: 0, tools: 0, level: 0, pulse: 0, auto: false };
+  const st = { pos: new V(0, 0, 5.2), face: 0, target: null, next: 0, carry: -1, mod: null, busy: false, inside: -1, inZone: false, phase: "build", hold: 0, holding: false, count: 10, ry: 0, rv: 0, t0: null, vel: new V(), shot: null, t0r: 0, tEndR: 0, tools: 0, level: 0, pulse: 0, auto: false, broke: false, launchT: 0 };
   const keys = new Set(); const tweens = [];
   let az = 0, azT = 0, T = 0, raf = 0, last = performance.now(), alive = true, countTimer = 0, titleBase = document.title;
   const favLink = document.querySelector('link[rel="icon"]'), favBase = favLink ? favLink.href : "";
@@ -196,6 +221,7 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
     else if (st.phase === "ready") msg = `<b class="h">segure espaço</b> para ignitar`;
     else if (st.phase === "count") msg = `<b class="h">T-${st.count}</b>`;
     else if (st.phase === "launch") msg = `<b>decolou</b>`;
+    else if (st.phase === "return") msg = `<b>volta do 1º estágio</b> · pouso e desmontagem`;
     else msg = `<b>em órbita</b> · task em produção`;
     hud.innerHTML = `<span class="n">${Math.min(st.next + (st.phase === "build" ? 1 : 0), 9)}/9</span> ${msg}`;
     dotsEl.innerHTML = FLOW.map((f, k) => `<i class="${k < st.next ? (f.h ? "on h" : "on") : k === st.next && st.phase === "build" ? "nx" : ""}"></i>`).join("");
@@ -254,6 +280,9 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
       const lift0 = m.position.clone();
       craneT.copy(to);
       await tween(fit(1.1), k => { m.position.lerpVectors(lift0, to, ease(k)); m.rotation.y += .05; m.position.y += Math.sin(k * Math.PI) * .25; });
+      // 2b. the hologram of the part flies in from the exploded view and becomes solid
+      const hp = holo.find(h => h.i === i);
+      if (hp) { const o0 = hp.g.position.clone(); await tween(fit(.8), k => { hp.g.position.lerpVectors(o0, new V(0, 0, 0), ease(k)); hp.line.opacity = .45 + k * .55; hp.line.color.setHex(k > .6 ? 0xffffff : 0x7fe8c8); hp.mesh.opacity = .06 + k * .2; }); hp.g.visible = false; }
       // 3. two drones weld the joints
       droneT[0].copy(to).add(new V(-.95, .25, .55)); droneT[1].copy(to).add(new V(.95, -.15, .55));
       await tween(fit(.45), () => {});
@@ -287,6 +316,9 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
     setTimeout(() => { if (alive) st.shot = null; }, 650);
     fireBeam(to, new V(RK.bunkerPos.x, 1, RK.bunkerPos.z), FLOW[i].h ? AMB : EM);
     st.carry = -1; st.next++;
+    { const piece = K.glow(new THREE.OctahedronGeometry(.2, 0), 0xd6fff1); scene.add(piece); const from = to.clone();
+      await tween(.65, k => { const dest = new V(st.pos.x, 1.7, st.pos.z); piece.position.lerpVectors(from, dest, ease(k)); piece.position.y += Math.sin(k * Math.PI) * 1.6; piece.rotation.y += .35; piece.scale.setScalar(1 - k * .5); });
+      scene.remove(piece); ringFx.position.set(st.pos.x, .06, st.pos.z); tween(.7, k => { ringFx.scale.setScalar(.3 + k * 2.2); ringFx.material.opacity = 1 - k; }); }
     st.level = st.next; O.setLevel(st.level, true); O.hop(); lvEl.textContent = `nv ${st.level}`; lvEl.classList.remove("up"); void lvEl.offsetWidth; lvEl.classList.add("up");
     burst(new V(st.pos.x, 2.2, st.pos.z), 0xbfffe9);
     if (st.next === N) { st.phase = "ready"; st.busy = false; ui(); readyPanel(); return; }
@@ -349,17 +381,21 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
     st.phase = "launch"; st.ry = 0; st.rv = 0; st.tEndR = performance.now(); countEl.textContent = ""; ui();
     P.flames.scale.setScalar(1);
     let f = 0; const favTimer = setInterval(() => { if (!alive || f > 14) { clearInterval(favTimer); return; } favRocket(-f * 3); f++; }, 120);
-    setTimeout(() => alive && breakout(), 2600);
+    st.broke = false; st.launchT = T;
   }
 
   /* the rocket leaves the scene and flies over the page */
   function breakout() {
-    const p = RK.rocket.position.clone().add(new V(0, 3.5, 0)).project(camera), r = wrap.getBoundingClientRect();
-    const sx = r.left + (p.x * .5 + .5) * r.width, sy = r.top + (-p.y * .5 + .5) * r.height;
-    RK.rocket.visible = false;
-    const ov = document.createElement("canvas"); ov.className = "ov3d"; document.body.appendChild(ov);
-    const r2 = new THREE.WebGLRenderer({ canvas: ov, alpha: true, antialias: true }); r2.setPixelRatio(Math.min(devicePixelRatio, 2)); r2.setSize(innerWidth, innerHeight); r2.setClearColor(0, 0);
-    const sc = new THREE.Scene(), W = innerWidth, H = innerHeight;
+    const host = wrapBox.classList.contains("fs") ? wrapBox : document.body;
+    const hr = host === document.body ? { left: 0, top: 0, width: innerWidth, height: innerHeight } : wrapBox.getBoundingClientRect(), r = wrap.getBoundingClientRect();
+    const toPx = q => [r.left - hr.left + (q.x * .5 + .5) * r.width, r.top - hr.top + (-q.y * .5 + .5) * r.height];
+    const [tx, ty] = toPx(new V(0, RK.rocket.position.y + 7.1, 0).project(camera)), [bx, by] = toPx(new V(0, RK.rocket.position.y, 0).project(camera));
+    const sx = (tx + bx) / 2, sy = (ty + by) / 2, scale0 = Math.max(6, Math.hypot(tx - bx, ty - by) / 7.1);
+    const ov = document.createElement("canvas"); ov.className = "ov3d"; host.appendChild(ov);
+    if (host !== document.body) Object.assign(ov.style, { position: "absolute", left: "0", top: "0", width: "100%", height: "100%", zIndex: "6" });
+    const W = hr.width, H = hr.height;
+    const r2 = new THREE.WebGLRenderer({ canvas: ov, alpha: true, antialias: true }); r2.setPixelRatio(Math.min(devicePixelRatio, 2)); r2.setSize(W, H, host === document.body); r2.setClearColor(0, 0);
+    const sc = new THREE.Scene();
     const cam = new THREE.OrthographicCamera(0, W, 0, -H, -2000, 2000);
     const rk = RK.rocket.clone(); rk.visible = true; rk.position.set(0, 0, 0); rk.traverse(o => { if (o === rk) return; });
     const holder = new THREE.Group(); holder.add(rk); sc.add(holder);
@@ -368,15 +404,14 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
     const tg = new THREE.BufferGeometry(); tg.setAttribute("position", new THREE.BufferAttribute(tp, 3));
     const tm = new THREE.PointsMaterial({ size: 46, sizeAttenuation: false, map: soft, color: 0x9fb5ad, transparent: true, opacity: .4, depthWrite: false }); const trail = new THREE.Points(tg, tm); trail.frustumCulled = false; sc.add(trail);
     const fire = new THREE.Points(new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(3), 3)), new THREE.PointsMaterial({ size: 90, sizeAttenuation: false, map: soft, color: 0xffb08a, transparent: true, opacity: .9, depthWrite: false, blending: THREE.AdditiveBlending })); fire.frustumCulled = false; sc.add(fire);
-    let t = 0, th = 0, lastB = performance.now(), live = true;
-    const scale0 = Math.max(18, r.height * .05);
+    let t = 0, th = 0, lastB = performance.now(), live = true, hid = false;
     const step = now => {
       if (!live) return;
       const dt = Math.min(.05, (now - lastB) / 1000); lastB = now; t += dt;
       const k = Math.min(1, t / 3.2), e = k * k;
       const x = sx + Math.sin(k * 2.4) * W * .12, y = sy - e * (sy + H * .35);
       const s = scale0 * (1 + e * 1.6);
-      holder.position.set(x, -y, 0); holder.scale.setScalar(s); rk.rotation.y = t * 1.6; holder.rotation.z = -Math.cos(k * 2.4) * .12;
+      holder.position.set(x, -y, 0); holder.scale.setScalar(s); rk.rotation.y = t * .8; holder.rotation.z = -Math.cos(k * 2.4) * .12;
       const nozzle = new V(x, -(y + s * 3.6), 0);
       fire.geometry.attributes.position.array.set([nozzle.x, nozzle.y, 1]); fire.geometry.attributes.position.needsUpdate = true; fire.material.size = 70 + Math.random() * 40;
       if (k < 1) { const i = th++ % trailN; tp.set([nozzle.x + (Math.random() - .5) * 14, nozzle.y - Math.random() * 10, 0], i * 3); }
@@ -384,6 +419,7 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
       tg.attributes.position.needsUpdate = true;
       if (k >= 1) { tm.opacity = Math.max(0, tm.opacity - dt * .25); fire.visible = false; }
       r2.render(sc, cam);
+      if (!hid) { hid = true; RK.rocket.visible = false; }   // once, only after the copy is on screen, so there is no gap
       if (k >= 1 && tm.opacity <= 0) { live = false; r2.dispose(); ov.remove(); return; }
       requestAnimationFrame(step);
     };
@@ -404,11 +440,47 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
     const rec = secs ? `<p class="${isBest ? "ok" : "muted"}">${isBest ? "★ novo recorde: " + fmtT(secs) : "tempo: " + fmtT(secs) + " · seu recorde: " + fmtT(best)}</p>` : "";
     panel(`<div class="tt">EM ÓRBITA · TASK EM PRODUÇÃO</div><p class="ok">✓ 9 mãos, nenhuma etapa pulada.</p>${rec}<p>É assim todo dia aqui: o humano dá a missão e o sim; o resto, o time. A partir de agora o site sabe que você lançou: olhe a barra de baixo e o topo da tela.</p><p class="gear">+ o polvo ganhou o capacete de astronauta.</p><p><a href="${LINKEDIN}" rel="noopener">↗ falar com o Henrique</a> &nbsp; <button type="button" class="again">↻ lançar outro</button></p>`);
     const again = panelEl.querySelector(".again"); if (again) again.addEventListener("click", reset);
+    const my = retToken; setTimeout(() => { if (alive && my === retToken && st.phase === "orbit") returnFlight(my); }, 2600);
+  }
+  /* the first stage comes back: flip, grid fins, landing burn, legs, touchdown; then the rocket gives each module back */
+  async function returnFlight(my) {
+    st.phase = "return"; ui();
+    panel(`<div class="tt">O primeiro estágio volta</div><p>A carga (a task) segue em órbita. O primeiro estágio vira, abre as aletas, acende o motor de ré e pousa na plataforma, para ser usado de novo.</p>`);
+    [P.stage2, P.coupler, P.ghost, P.frame, P.lines, P.scan].forEach(o => o.visible = false); P.fuel2.visible = false; P.fuel1.visible = true;
+    P.stage1.visible = true; P.stage1.scale.set(1, 1, 1); P.flames.visible = false; RK.rocket.visible = true;
+    RK.rocket.position.set(0, 32, 0); RK.rocket.rotation.set(0, 0, Math.PI * .5);
+    await tween(1.7, k => { RK.rocket.rotation.z = Math.PI * .5 * (1 - ease(k)); RK.rocket.position.y = 32 - k * 3; });
+    if (my !== retToken) return;
+    P.fins.forEach(f => tween(.6, k => { f.rotation.x = ease(k) * Math.PI / 2; }));
+    let legsOut = false;
+    await tween(4.2, k => {
+      const e = 1 - Math.pow(1 - k, 2.3); RK.rocket.position.y = 29 - (29 - .73) * e; RK.rocket.rotation.z = Math.sin(T * 9) * .006 * (1 - k);
+      P.flames.visible = k > .5; if (k > .5) { P.flames.scale.setScalar(.7 + (k - .5) * .6); puff(new V(0, RK.rocket.position.y - .6, 0), 1, .3); }
+      if (k > .72 && !legsOut) { legsOut = true; P.legs.forEach(l => tween(.7, q => { l.rotation.x = -.06 + ease(q) * 2.46; })); }
+    });
+    if (my !== retToken) return;
+    RK.rocket.position.y = .73; P.flames.visible = false; puff(new V(0, .5, 0), 30, 1.4); burst(new V(0, .6, 0), 0xbfffe9); O.wave();
+    panel(`<div class="tt">Pousou</div><p>Agora o foguete devolve cada módulo à mão que o entregou, e a base fica pronta para a próxima missão.</p>`);
+    await tween(.8, () => {});
+    for (let i = N - 1; i >= 0; i--) {
+      if (my !== retToken) return;
+      const h = hands[i], from = [4, 5].includes(i) ? new V(0, 24, 0) : RK.installAt(i).clone(), m = buildModule(i, K); m.position.copy(from); scene.add(m);
+      if (i === 7) P.fuel.visible = false; if (i === 6) { P.keyIn.visible = false; P.dome.userData.line.material.color.setHex(EM); P.bunkerGlow.material.color.setHex(EM); P.bunkerGlow.material.opacity = .1; }
+      if (i === 0) P.patch.visible = false;
+      await tween(.75, k => { m.position.lerpVectors(from, h.work, ease(k)); m.position.y += Math.sin(k * Math.PI) * 2.2; m.rotation.y += .2; });
+      scene.remove(m); burst(h.work, h.col); h.ring.material.color.setHex(h.f.h ? AMB : EM); RK.lights[i].material.color.setHex(0x2a3a35);
+      if (i === 3) await tween(.5, k => P.stage1.scale.set(1, Math.max(.01, 1 - k), 1)).then(() => { P.stage1.visible = false; P.stage1.scale.set(1, 1, 1); });
+    }
+    if (my !== retToken) return;
+    st.phase = "orbit"; ui(); RK.rocket.position.y = .35;
+    panel(`<div class="tt">Base pronta</div><p class="ok">✓ cada módulo voltou para a mão que o entregou.</p><p>A task segue em órbita, em produção. O primeiro estágio pousou e a base está pronta para a próxima missão.</p><p><a href="${LINKEDIN}" rel="noopener">↗ falar com o Henrique</a> &nbsp; <button type="button" class="again">↻ lançar outro</button></p>`);
+    const again2 = panelEl.querySelector(".again"); if (again2) again2.addEventListener("click", reset);
   }
   function reset() {
     clearInterval(countTimer); if (cleanupOverlay) { cleanupOverlay(); cleanupOverlay = null; }
     if (st.mod) { scene.remove(st.mod); }
-    Object.assign(st, { pos: new V(0, 0, 5.2), face: 0, target: null, next: 0, carry: -1, mod: null, busy: false, inside: -1, inZone: false, phase: "build", hold: 0, holding: false, count: 10, ry: 0, rv: 0, t0: null, vel: new V(), shot: null, t0r: 0, tEndR: 0, tools: 0, level: 0, pulse: 0, auto: st.auto });
+    Object.assign(st, { pos: new V(0, 0, 5.2), face: 0, target: null, next: 0, carry: -1, mod: null, busy: false, inside: -1, inZone: false, phase: "build", hold: 0, holding: false, count: 10, ry: 0, rv: 0, t0: null, vel: new V(), shot: null, t0r: 0, tEndR: 0, tools: 0, level: 0, pulse: 0, auto: st.auto, broke: false, launchT: 0 }); retToken++;
+    holo.forEach(h => { h.g.position.copy(h.off); h.g.visible = false; }); P.stage1.visible = false;
     hands.forEach(h => { h.sym.visible = true; }); O.setLevel(0); O.cower(false); lvEl.textContent = "nv 0"; craneT.copy(cranePark); droneT.forEach((v, k) => v.copy(dronePark[k])); weld.material.opacity = 0; bolts.visible = false; sweep.visible = false;
     tweens.length = 0; RK.reset(); RK.rocket.visible = true; O.setGear(0); countEl.textContent = "";
     hands.forEach(h => { h.agent.position.y = .3; h.agent.rotation.y = 0; h.armR.rotation.x = 0; h.head.rotation.y = 0; h.active = 0; });
@@ -480,7 +552,7 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
   }
 
   /* ---------- guide, mission panel, mini-map, quality ---------- */
-  let quality = 2, fc = 0, fT = 0, lastMission = 0;
+  let quality = 2, fc = 0, fT = 0, lastMission = 0, lastRead = 0;
   const goal = () => { if (st.phase !== "build" || st.busy) return null; if (st.carry >= 0) { const z = zoneOf(st.carry); return z.name === "bunker" ? z.c.clone() : new V(0, 0, 0); } return hands[st.next].pos.clone(); };
   const goalName = () => st.carry >= 0 ? zoneOf(st.carry).name : FLOW[st.next].t;
   const goalAmber = () => st.carry >= 0 ? st.carry === 6 : !!FLOW[st.next].h;
@@ -572,6 +644,7 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
       st.rv += dt * 4.2; st.ry += st.rv * dt; RK.rocket.position.y = .35 + st.ry;
       puff(new V(0, .5, 0), st.ry < 6 ? 4 : 1, 1.6); puff(new V(0, RK.rocket.position.y - .8, 0), 1, .2);
       RK.rocket.rotation.z = Math.sin(T * 13) * .004;
+      if (!st.broke) { const bp = new V(0, RK.rocket.position.y, 0).project(camera); if ((bp.y > .3 && st.ry > 4) || T - st.launchT > 7) { st.broke = true; breakout(); } }
     }
     for (let i = 0; i < SMN; i++) { smPos[i * 3] += smVel[i * 3] * dt; smPos[i * 3 + 1] += smVel[i * 3 + 1] * dt; smPos[i * 3 + 2] += smVel[i * 3 + 2] * dt; smVel[i * 3] *= .985; smVel[i * 3 + 2] *= .985; }
     smGeo.attributes.position.needsUpdate = true;
@@ -587,17 +660,21 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
     if (beamLife > 0) { beamLife = Math.max(0, beamLife - dt * 1.1); beam.material.opacity = beamLife; }
     if (spLife > 0) { spLife = Math.max(0, spLife - dt * 1.2); spMat.opacity = spLife; for (let i = 0; i < SPN; i++) { spVel[i * 3 + 1] -= 6 * dt; spPos[i * 3] += spVel[i * 3] * dt; spPos[i * 3 + 1] += spVel[i * 3 + 1] * dt; spPos[i * 3 + 2] += spVel[i * 3 + 2] * dt; } spGeo.attributes.position.needsUpdate = true; }
     const sky = st.phase === "launch" || st.phase === "orbit" || st.phase === "count";
-    scene.fog.density += ((sky ? .012 : .036) - scene.fog.density) * Math.min(1, dt * 1.5);
+    scene.fog.density += ((st.phase === "launch" || st.phase === "return" ? .003 : sky ? .012 : .036) - scene.fog.density) * Math.min(1, dt * 1.5);
     stars.material.opacity += ((sky ? .9 : 0) - stars.material.opacity) * Math.min(1, dt * 1.2);
 
     // camera
     az = lerpAngle(az, azT, 1 - Math.exp(-dt * 8));
-    if (st.phase === "count" || st.phase === "launch") {
+    if (st.phase === "return") {
+      azT += dt * .06; const ry = Math.max(0, RK.rocket.position.y);
+      camera.position.lerp(tmp.set(Math.sin(az) * (small ? 17 : 14), 2 + ry * .85, Math.cos(az) * (small ? 17 : 14)), 1 - Math.exp(-dt * 4));
+      lv.lerp(new V(0, ry + 1.8, 0), 1 - Math.exp(-dt * 5));
+    } else if (st.phase === "count" || st.phase === "launch") {
       azT += dt * .05;
       const ry = st.phase === "launch" ? Math.min(st.ry, 40) : 0, dist = small ? 15 : 12;
-      tmp.set(Math.sin(az) * dist, 1.1 + ry * .55, Math.cos(az) * dist);
+      tmp.set(Math.sin(az) * dist, 1.1 + ry * .3, Math.cos(az) * dist);
       camera.position.lerp(tmp, 1 - Math.exp(-dt * 2.5));
-      lv.lerp(new V(0, 3.2 + ry * 1.0, 0), 1 - Math.exp(-dt * 3));
+      lv.lerp(new V(0, 3.2 + ry * .5, 0), 1 - Math.exp(-dt * 3));
     } else {
       if (st.auto && !st.shot) azT += dt * .12;
       const el = st.shot ? st.shot.el : st.phase === "orbit" ? .55 : st.auto ? .72 : .95;
@@ -620,11 +697,17 @@ export function mountLaunch(root, { FLOW, VAULT, LINKEDIN, reduce = false, onOrb
     } else edgeEl.style.display = "none";
     if (st.t0r) { const end = st.tEndR || performance.now(), b = bestGet(); timerEl.innerHTML = `⏱ ${fmtT((end - st.t0r) / 1000)}${b ? `<span class="rec"> · recorde ${fmtT(b)}</span>` : ""}`; } else { const b = bestGet(); timerEl.innerHTML = b ? `<span class="rec">recorde ${fmtT(b)}</span>` : ""; }
     if (has(8)) drawMini(g);
+    // reticle on the current goal
+    if (g && st.phase === "build") { const q = new V(g.x, 1.2, g.z).project(camera); const on = q.z < 1 && Math.abs(q.x) < .92 && Math.abs(q.y) < .88; retEl.style.display = on ? "" : "none"; if (on) { retEl.style.transform = `translate(${((q.x * .5 + .5) * wrap.clientWidth).toFixed(0)}px, ${((-q.y * .5 + .5) * wrap.clientHeight).toFixed(0)}px) translate(-50%, -50%)`; retEl.className = "fg-ret" + (goalAmber() ? " h" : ""); retEl.lastChild.textContent = `${goalName()} · ${gd.toFixed(1)} m`; } } else retEl.style.display = "none";
+    // tracking box on the rocket while it climbs (and while the first stage comes back)
+    if ((st.phase === "launch" && !st.broke) || st.phase === "return") { const q = new V(0, RK.rocket.position.y + 3.5, 0).project(camera); trackEl.style.display = q.z < 1 ? "" : "none"; trackEl.style.transform = `translate(${((q.x * .5 + .5) * wrap.clientWidth).toFixed(0)}px, ${((-q.y * .5 + .5) * wrap.clientHeight).toFixed(0)}px) translate(-50%, -50%)`; trackEl.lastChild.textContent = st.phase === "return" ? `1º estágio · ALT ${Math.max(0, Math.round((RK.rocket.position.y - .7) * 140)).toLocaleString("pt-BR")} m` : `ALT ${Math.round(st.ry * 140).toLocaleString("pt-BR")} m · VEL ${Math.round(st.rv * 140).toLocaleString("pt-BR")} m/s`; } else trackEl.style.display = "none";
+    if (T - lastRead > .15) { lastRead = T; const hd = ((oct.rotation.y * 180 / Math.PI) % 360 + 360) % 360; readEl.innerHTML = `<div>VEL <b>${spd.toFixed(1)}</b> m/s</div><div>RUMO <b>${hd.toFixed(0).padStart(3, "0")}°</b></div><div>TRAJE <b>nv ${st.level}</b></div><div>FERR <b>${st.tools}/9</b></div>`; }
     if (st.phase === "launch" && T - lastMission > .1) { lastMission = T; hud.innerHTML = `<b>decolou</b>${has(8) ? ` · ALT ${Math.round(st.ry * 140).toLocaleString("pt-BR")} m · VEL ${Math.round(st.rv * 140).toLocaleString("pt-BR")} m/s` : ""}`; }
 
     const W = wrap.clientWidth, H = wrap.clientHeight, p = new V();
     const place = (el, pos) => { p.copy(pos).project(camera); const vis = p.z < 1 && Math.abs(p.x) < 1.05 && Math.abs(p.y) < 1.05 && st.phase !== "launch"; el.style.display = vis ? "" : "none"; if (vis) el.style.transform = `translate(${((p.x * .5 + .5) * W).toFixed(1)}px, ${((-p.y * .5 + .5) * H).toFixed(1)}px) translate(-50%, -100%)`; };
     hands.forEach(h => { const near = Math.hypot(st.pos.x - h.pos.x, st.pos.z - h.pos.z) < 4.6 || (h.i === st.next && st.carry < 0 && st.phase === "build"); if (!near) { h.lab.style.display = "none"; return; } place(h.lab, new V(h.pos.x, 2.6, h.pos.z)); });
+    holo.forEach(h => { const show = P.ghost.visible && st.phase === "build" && h.i >= st.next && h.g.parent; h.g.visible = show && (h.g.visible || h.g.position.distanceTo(h.off) < .01); h.g.rotation.y = h.g.visible && h.g.position.distanceTo(h.off) < .01 ? Math.sin(T * .6 + h.i) * .25 : 0; if (h.g.visible && h.g.position.distanceTo(h.off) < .01) place(h.lab, RK.rocket.localToWorld(new V(h.off.x, h.cy + h.off.y + .9, h.off.z))); else h.lab.style.display = "none"; });
     const gn = st.carry >= 0 ? zoneOf(st.carry).name : "";
     if (gn === "plataforma" || Math.hypot(st.pos.x, st.pos.z) < 5) place(padLab, new V(0, .5, 2.4)); else padLab.style.display = "none";
     if (gn === "bunker" || Math.hypot(st.pos.x - RK.bunkerPos.x, st.pos.z - RK.bunkerPos.z) < 4) place(bunLab, new V(RK.bunkerPos.x, 1.4, RK.bunkerPos.z)); else bunLab.style.display = "none";

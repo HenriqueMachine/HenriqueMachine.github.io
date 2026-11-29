@@ -72,6 +72,7 @@ export function buildOctopus() {
   suit.forEach(x => { if (x) { x.visible = false; x.userData.s = 1; } });
   gear.forEach(x => { if (x) x.visible = false; }); belt.visible = buckle.visible = lanyard.visible = false;
 
+  let wavePh = 0, swS = 0, thS = 0;
   let level = 0, tools = 0, blinkAt = 2 + Math.random() * 3, blinkT = -1, compassAngle = null, fuel = null;
   const pops = new Map(), look = { yaw: 0, pitch: 0 }, react = { hop: 0, shake: 0, cower: 0, wave: 0 };
   const pop = obj => pops.set(obj, 0);
@@ -90,10 +91,13 @@ export function buildOctopus() {
 
   // speed: 0..1.5; thrust: 0..1 (the pulse of a swim stroke)
   function anim(t, dt, speed = 0, thrust = 0) {
-    const sw = Math.min(1, speed);
+    // smooth the inputs and integrate the wave phase, so a change of speed never makes the tentacles jump
+    swS += (Math.min(1, speed) - swS) * Math.min(1, dt * 5); thS += (thrust - thS) * Math.min(1, dt * 9);
+    const sw = swS; thrust = thS;
+    wavePh += dt * (3 + sw * 3);
     const close = 1 - .32 * thrust * sw - .25 * react.cower;
     tents.forEach((s, k) => { const a = k * Math.PI / 4 + .39; s.forEach((m, j) => {
-      const d = (.28 + j * .1) * close, wav = Math.sin(t * (3 + sw * 3) + j * .7 + k * 1.3) * (.03 + j * .012) * (1 - .5 * thrust);
+      const d = (.28 + j * .1) * close, wav = Math.sin(wavePh + j * .7 + k * 1.3) * (.03 + j * .012) * (1 - .5 * thrust);
       const trail = sw * j * .05 * (1 - thrust * .6);     // tentacles stream back while it swims
       let x = Math.sin(a) * d + Math.cos(a) * wav, y = .58 - j * .078 + Math.sin(t * 3 + j + k) * .02 + sw * j * .03 * thrust, z = Math.cos(a) * d - Math.sin(a) * wav - trail;
       if (k === 0 && react.wave > 0) { const up = Math.min(1, react.wave * 2); x = x * (1 - up) + (.35 + j * .02) * up; y = y * (1 - up) + (.75 + j * .1) * up; z = z * (1 - up) + (Math.sin(t * 12) * .06 * j) * up; }
